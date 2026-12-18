@@ -47,3 +47,16 @@ FIX "natmapt" "$PACKAGE_PATH/luci-app-natmapt" sed -i "s/network/services/g" \
 
 # fullconenat-nft 内存泄漏已由上游 ZWRT next（7ee2d4e）在包侧通过周期 GC 修复，
 # 原 952-net-conntrack-events-support-multiple-registrant.patch 已移除。
+
+# Skyworth SK-D847N 尚未合入上游 ZWRT next，通过 CI 临时注入 DTS 与机型定义；
+# 上游合入后（目标文件已存在）自动跳过，避免覆盖上游后续更新。
+ZTE_D847N_DIR="${GITHUB_WORKSPACE:-$HOME/github/OpenWRT-CI}/Patches/zte/sk-d847n"
+if [ -d "./target/linux/zte/files/arch/arm64/boot/dts/zte" ] && [ -d "./target/linux/zte/image/boards/community" ] && [ -d "$ZTE_D847N_DIR" ]; then
+	if [ ! -f "./target/linux/zte/image/boards/community/skyworth_sk-d847n.mk" ]; then
+		cp -f "$ZTE_D847N_DIR/zx279133-skyworth-sk-d847n.dts" ./target/linux/zte/files/arch/arm64/boot/dts/zte/
+		cp -f "$ZTE_D847N_DIR/skyworth_sk-d847n.mk" ./target/linux/zte/image/boards/community/
+		echo "zte skyworth_sk-d847n board files injected!"
+	else
+		echo "zte skyworth_sk-d847n already exists upstream; skipping CI injection."
+	fi
+fi
