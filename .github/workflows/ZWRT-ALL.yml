@@ -37,6 +37,8 @@ jobs:
     with:
       #编译配置（机型配置，插件集中在 GENERAL-ZWRT.txt）
       WRT_CONFIG: ZWRT-ZX279133
+      #适用设备
+      WRT_DEVICE: STAR SG350H
       #默认主题
       WRT_THEME: vantage
       #默认主机名
@@ -68,6 +70,8 @@ jobs:
     with:
       #编译配置（Skyworth SK-D840N，插件集中在 GENERAL-ZWRT.txt）
       WRT_CONFIG: ZWRT-ZX279133-D840N
+      #适用设备
+      WRT_DEVICE: Skyworth SK-D840N
       #默认主题
       WRT_THEME: vantage
       #默认主机名
@@ -99,6 +103,8 @@ jobs:
     with:
       #编译配置（ZTE ZXHN F7005MV3，插件集中在 GENERAL-ZWRT.txt）
       WRT_CONFIG: ZWRT-ZX279133-F7005MV3
+      #适用设备
+      WRT_DEVICE: ZTE ZXHN F7005MV3
       #默认主题
       WRT_THEME: vantage
       #默认主机名
@@ -130,6 +136,8 @@ jobs:
     with:
       #编译配置（ZTE ZXHN G7615 V1 / CMDC HX5-FM1Pro，插件集中在 GENERAL-ZWRT.txt）
       WRT_CONFIG: ZWRT-ZX279133-G7615
+      #适用设备
+      WRT_DEVICE: ZTE ZXHN G7615
       #默认主题
       WRT_THEME: vantage
       #默认主机名
@@ -161,6 +169,8 @@ jobs:
     with:
       #编译配置（Skyworth SK-D847N，插件集中在 GENERAL-ZWRT.txt）
       WRT_CONFIG: ZWRT-ZX279133-D847N
+      #适用设备
+      WRT_DEVICE: Skyworth SK-D847N
       #默认主题
       WRT_THEME: vantage
       #默认主机名

@@ -37,6 +37,8 @@ jobs:
     with:
       #编译配置（单机型单 profile，插件集中在 GENERAL-RTL9617C.txt）
       WRT_CONFIG: RTL9617C-PT1570R10-4GE
+      #适用设备
+      WRT_DEVICE: 友华 PT1570-R10 4GE
       #默认主题
       WRT_THEME: vantage
       #默认主机名

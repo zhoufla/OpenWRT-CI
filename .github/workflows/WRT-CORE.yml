@@ -10,6 +10,9 @@ on:
       WRT_CONFIG:
         required: true
         type: string
+      WRT_DEVICE:
+        required: false
+        type: string
       WRT_THEME:
         required: true
         type: string
@@ -48,6 +51,7 @@ on:
 env:
   GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
   WRT_CONFIG: ${{inputs.WRT_CONFIG}}
+  WRT_DEVICE_INPUT: ${{inputs.WRT_DEVICE}}
   WRT_THEME: ${{inputs.WRT_THEME}}
   WRT_NAME: ${{inputs.WRT_NAME}}
   WRT_SSID: ${{inputs.WRT_SSID}}
@@ -103,6 +107,9 @@ jobs:
         run: |
           WRT_TARGET=$(grep -m 1 -oP '^CONFIG_TARGET_\K[^=_]+(?=\=y)' "./Config/$WRT_CONFIG.txt")
           WRT_SUBTARGET=$(grep -m 1 -oP "^CONFIG_TARGET_${WRT_TARGET}_\K[^=_]+(?=\=y)" "./Config/$WRT_CONFIG.txt")
+          # 发布说明必须明确写出适用设备；未显式传入时从配置的设备列表项回退取 device id
+          WRT_DEVICE="${WRT_DEVICE_INPUT:-$(grep -m 1 -oP '^CONFIG_TARGET_.*_DEVICE_\K[^=]+(?==y)' "./Config/$WRT_CONFIG.txt" || true)}"
+          WRT_DEVICE="${WRT_DEVICE:-$WRT_CONFIG}"
           WRT_CACHE_SOURCE=${WRT_SOURCE//\//-}
           WRT_CACHE_BRANCH=${WRT_BRANCH//\//-}
           WRT_CACHE_TARGET="$WRT_TARGET-$WRT_SUBTARGET"
@@ -111,6 +118,7 @@ jobs:
           {
             echo "WRT_INFO=${WRT_SOURCE%%/*}"
             echo "WRT_MARK=${GITHUB_REPOSITORY%%/*}"
+            echo "WRT_DEVICE=$WRT_DEVICE"
             echo "WRT_DATE=$(TZ=UTC-8 date +"%y.%m.%d-%H.%M.%S")"
             echo "WRT_CACHE_PREFIX=$WRT_CACHE_PREFIX"
             echo "WRT_CACHE_TARGET=$WRT_CACHE_TARGET"
@@ -317,14 +325,15 @@ jobs:
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
           files: ./wrt/upload/*.*
           body: |
-            单机型固件，仅适用于 ${{env.WRT_CONFIG}}。
-            刷机前请核对设备型号与配置。
+            单机型固件，仅适用于 ${{env.WRT_DEVICE}}。
+            刷机前请核对设备型号与配置，型号不符切勿刷入。
             不要问，刷就完事了！
 
             源码：${{env.WRT_REPO}}
             分支：${{env.WRT_BRANCH}}
             提交：${{env.WRT_HASH}}
 
+            设备：${{env.WRT_DEVICE}}
             配置：${{env.WRT_CONFIG}}
             平台：${{env.WRT_TARGET}}
 
