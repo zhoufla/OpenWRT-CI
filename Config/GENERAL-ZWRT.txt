@@ -38,6 +38,9 @@ CONFIG_PACKAGE_luci-app-msd_lite=n
 CONFIG_PACKAGE_luci-app-samba4=n
 CONFIG_PACKAGE_kmod-fs-ksmbd=n
 CONFIG_PACKAGE_msd_lite=n
+#强制使用 firewall4 并禁用 fw3（多机型 PER_DEVICE_ROOTFS 下防止 luci-app-firewall 拉入 firewall 与设备默认 firewall4 冲突）
+CONFIG_PACKAGE_firewall=n
+CONFIG_PACKAGE_firewall4=y
 #参数调整
 CONFIG_CCACHE=y
 CONFIG_DEVEL=y
