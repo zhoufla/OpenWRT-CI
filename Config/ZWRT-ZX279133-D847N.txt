@@ -1,5 +1,5 @@
 #设备平台
 CONFIG_TARGET_zte=y
 CONFIG_TARGET_zte_zx279133=y
-#设备列表（Skyworth SK-D847N，上游 PR 合入前由 CI Patches/zte/sk-d847n 注入）
+#设备列表（SK-D847N）
 CONFIG_TARGET_zte_zx279133_DEVICE_skyworth_sk-d847n=y
