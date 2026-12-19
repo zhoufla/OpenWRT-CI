@@ -51,6 +51,28 @@ FIX "natmapt" "$PACKAGE_PATH/luci-app-natmapt" sed -i "s/network/services/g" \
 # Skyworth SK-D847N 已合入上游 ZWRT next（bd2bd9a3），DTS 与机型定义由上游维护，
 # 原 Patches/zte/sk-d847n 临时注入补丁已移除。
 
+# CMDC HX5-FM1Pro (vid=155) 尚未合入上游 ZWRT next，通过 CI 临时注入 DTS、机型定义、
+# PON S96 延迟拉高脚本与 PCIe/Wi-Fi 复位时序补丁；上游合入后自动跳过。
+ZTE_HX5_DIR="/home/zhoufl/github/OpenWRT-CI/Patches/zte/hx5-fm1pro"
+if [ -d "./target/linux/zte/files/arch/arm64/boot/dts/zte" ] && [ -d "./target/linux/zte/image/boards/community" ] && [ -d "" ]; then
+	if [ ! -f "./target/linux/zte/image/boards/community/cmdc_hx5-fm1pro.mk" ]; then
+		cp -f "/zx279132-cmdc-hx5-fm1pro.dts" ./target/linux/zte/files/arch/arm64/boot/dts/zte/
+		cp -f "/cmdc_hx5-fm1pro.mk" ./target/linux/zte/image/boards/community/
+		echo "zte cmdc_hx5-fm1pro board files injected!"
+	else
+		echo "zte cmdc_hx5-fm1pro already exists upstream; skipping board file injection."
+	fi
+	if [ -d "./target/linux/zte/zx279133/base-files/etc/init.d" ] && [ ! -f "./target/linux/zte/zx279133/base-files/etc/init.d/hx5-fm1pro-pon-power" ]; then
+		cp -f "/hx5-fm1pro-pon-power" ./target/linux/zte/zx279133/base-files/etc/init.d/
+		chmod 0755 ./target/linux/zte/zx279133/base-files/etc/init.d/hx5-fm1pro-pon-power
+		echo "zte hx5-fm1pro-pon-power init script injected!"
+	fi
+	if [ -d "./target/linux/zte/patches-7.3" ] && [ ! -f "./target/linux/zte/patches-7.3/243-pci-hx5-wifi.patch" ]; then
+		cp -f "/243-pci-hx5-wifi.patch" ./target/linux/zte/patches-7.3/
+		echo "zte 243-pci-hx5-wifi.patch injected!"
+	fi
+fi
+
 # 仅针对 ZWRT-ZX279133-G7615-NOWIFI：裁剪 DTS 中纯 Wi-Fi 硬件资源
 # （移除 32 MiB woe_ddr_reserved 保留内存，禁用 pcie0/pcie1/msi0/msi1/woe；
 # 保留 wlan/wlan_ext 只读分区与 compatible="zte,g7615"，避免打乱分区表及升级校验）。
