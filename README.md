@@ -22,6 +22,7 @@ IPQ60XX/IPQ807X（`QCA-ALL`、`LIBWRT-ALL`）、Airoha AN7581/AN7583（`PONWRT-A
 | ZWRT-ALL | ZTE ZX279133 | Skyworth SK-D847N（`skyworth_sk-d847n`，10G PON 光猫 + Wi-Fi 6） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
 | ZWRT-ALL | ZTE ZX279133 | ZTE ZXHN F7005MV3（`zte_f7005mv3`，10G PON 光猫） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
 | ZWRT-ALL | ZTE ZX279132 | ZTE ZXHN G7615（`zte_g7615`，10G PON 光猫 + Wi-Fi 6） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
+| ZWRT-ALL | ZTE ZX279132 | ZTE ZXHN G7615 (No-WiFi)（`ZWRT-ZX279133-G7615-NOWIFI`，无无线/Mesh/IPv4-IPv6 过渡隧道精简版） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
 | RTL9617C-ALL | Realtek RTL9617C | 友华 PT1570-R10 4GE（`youhua_pt1570_r10_4ge`） | `squashfs-sysupgrade.itb` + `initramfs-recovery.itb` |
 
 RTL9617C 必须保持**单机型单 profile**（勿开 `TARGET_MULTI_PROFILE`），否则 `wpad-mbedtls`、`kmod-rtw89-*`、`kmod-rtl9617c-wfo` 会保持 `=m` 不打进 rootfs。构建后由 `Scripts/RTL9617C.sh` 校验并产出 `rtl9617c-verification.txt` 随固件发布，细节见 [docs/RTL9617C.md](docs/RTL9617C.md)。

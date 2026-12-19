@@ -1,0 +1,31 @@
+#设备平台
+CONFIG_TARGET_zte=y
+CONFIG_TARGET_zte_zx279133=y
+#设备列表（ZTE ZXHN G7615 V1 / CMDC HX5-FM1Pro，ZX279132，弱电箱无无线精简版）
+CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615=y
+
+#移除无线与 Mesh 组件（不加载 MT7916 射频固件与 Mesh 守护进程）
+CONFIG_PACKAGE_kmod-mt7915e=n
+CONFIG_PACKAGE_kmod-mt7916-firmware=n
+CONFIG_PACKAGE_kmod-mt76-connac=n
+CONFIG_PACKAGE_kmod-mt76-core=n
+CONFIG_PACKAGE_kmod-mac80211=n
+CONFIG_PACKAGE_kmod-cfg80211=n
+CONFIG_PACKAGE_wpad-openssl=n
+CONFIG_PACKAGE_hostapd-common=n
+CONFIG_PACKAGE_iw=n
+CONFIG_PACKAGE_iwinfo=n
+CONFIG_PACKAGE_wifi-scripts=n
+CONFIG_PACKAGE_wireless-regdb=n
+CONFIG_PACKAGE_zte-wlan-caldata=n
+CONFIG_PACKAGE_zte-meshd=n
+CONFIG_PACKAGE_luci-app-zte-mesh=n
+CONFIG_PACKAGE_rpcd-mod-iwinfo=n
+CONFIG_PACKAGE_ucode-mod-nl80211=n
+
+#移除 IPv4/IPv6 过渡隧道（注：kmod-ip6-tunnel 仍被 kmod-gre6 依赖，其余保持不变）
+CONFIG_PACKAGE_6in4=n
+CONFIG_PACKAGE_6rd=n
+CONFIG_PACKAGE_ds-lite=n
+CONFIG_PACKAGE_kmod-sit=n
+CONFIG_PACKAGE_kmod-ipip=n
