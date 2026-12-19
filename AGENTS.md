@@ -23,7 +23,7 @@
 - **插件来源只用官方 feeds 或项目上游原版**：`Scripts/Packages.sh` 里禁止再引入个人聚合仓库（如 `VIKINGYFY/packages`），也**不要保留「克隆备用」的条目**——目前只留 vantage、honk、mini-diskmanager、diskman、lumen、natmapt/stuntman 这几条，每个条目至少被一个平台选中；脚本两个平台都会克隆，未选中平台由 config 显式关闭，克隆不等于编译。磁盘管理 ZWRT 用 4IceG 原版 `luci-app-mini-diskmanager`（整仓克隆、包在仓库子目录里，不能用 `pkg` 模式，同名目录会被 `rm -rf` 一起删掉），RTL9617C 用 sbwml 的 `luci-app-diskman`；`luci-app-upnp`、`luci-app-wol`、`luci-app-vlmcsd`、`miniupnpd`、`sing-box` 一律走 feeds 自带版本。临时插件用工作流的 `PACKAGE` 输入追加，不要为此改脚本。
 - 默认主题使用 vantage：`luci-theme-vantage` + `luci-app-vantage`（网络仪表盘）；`Settings.sh` 的主题配套应用行保留（`luci-app-vantage-config` 不存在，defconfig 自动忽略），ZWRT 保留 `luci-theme-bootstrap` 兜底。
 - Release 页「源码/分支/提交」必须展示实际 clone 编译的源码（WRT-CORE 从真实 clone 取值，勿改回硬编码）。
-- `Auto-Clean` 保留最近 1 个 Release（`releases_keep_latest: 1`），构建失败时仍有上一版可用；`Cache-Clean` 为每月 1 日（UTC 20:00）清理缓存，不要改回每周，否则每次周构建都会是冷编译。
+- `Auto-Clean` 保留最近 3 个 Release（`releases_keep_latest: 3`，对应 `ZWRT-WIFI`、`ZWRT-NOWIFI`、`RTL9617C`），构建失败时仍有上一版可用；`Cache-Clean` 为每月 1 日（UTC 20:00）清理缓存，不要改回每周，否则每次周构建都会是冷编译。
 - `CustomPackages/` 里 `luci-app-npu`、`coremark-firstrun` 随配置启用；`luci-app-3proxy` 是**保留备用**（两个平台都不选，依赖 feeds 的 `3proxy`，需要 HTTP/SOCKS5 入站时用 `PACKAGE` 启用），不要因为「当前没编译」就删掉。
 - `LICENSE` 里的上游署名（VIKINGYFY）是 MIT 要求，保留；新增文件按需写 `Copyright (C) 2026 zhoufla`。
 

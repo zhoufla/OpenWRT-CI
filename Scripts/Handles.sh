@@ -53,30 +53,30 @@ FIX "natmapt" "$PACKAGE_PATH/luci-app-natmapt" sed -i "s/network/services/g" \
 
 # CMDC HX5-FM1Pro (vid=155) 尚未合入上游 ZWRT next，通过 CI 临时注入 DTS、机型定义、
 # PON S96 延迟拉高脚本与 PCIe/Wi-Fi 复位时序补丁；上游合入后自动跳过。
-ZTE_HX5_DIR="/home/zhoufl/github/OpenWRT-CI/Patches/zte/hx5-fm1pro"
-if [ -d "./target/linux/zte/files/arch/arm64/boot/dts/zte" ] && [ -d "./target/linux/zte/image/boards/community" ] && [ -d "" ]; then
+ZTE_HX5_DIR="${GITHUB_WORKSPACE}/Patches/zte/hx5-fm1pro"
+if [ -d "./target/linux/zte/files/arch/arm64/boot/dts/zte" ] && [ -d "./target/linux/zte/image/boards/community" ] && [ -d "$ZTE_HX5_DIR" ]; then
 	if [ ! -f "./target/linux/zte/image/boards/community/cmdc_hx5-fm1pro.mk" ]; then
-		cp -f "/zx279132-cmdc-hx5-fm1pro.dts" ./target/linux/zte/files/arch/arm64/boot/dts/zte/
-		cp -f "/cmdc_hx5-fm1pro.mk" ./target/linux/zte/image/boards/community/
+		cp -f "$ZTE_HX5_DIR/zx279132-cmdc-hx5-fm1pro.dts" ./target/linux/zte/files/arch/arm64/boot/dts/zte/
+		cp -f "$ZTE_HX5_DIR/cmdc_hx5-fm1pro.mk" ./target/linux/zte/image/boards/community/
 		echo "zte cmdc_hx5-fm1pro board files injected!"
 	else
 		echo "zte cmdc_hx5-fm1pro already exists upstream; skipping board file injection."
 	fi
 	if [ -d "./target/linux/zte/zx279133/base-files/etc/init.d" ] && [ ! -f "./target/linux/zte/zx279133/base-files/etc/init.d/hx5-fm1pro-pon-power" ]; then
-		cp -f "/hx5-fm1pro-pon-power" ./target/linux/zte/zx279133/base-files/etc/init.d/
+		cp -f "$ZTE_HX5_DIR/hx5-fm1pro-pon-power" ./target/linux/zte/zx279133/base-files/etc/init.d/
 		chmod 0755 ./target/linux/zte/zx279133/base-files/etc/init.d/hx5-fm1pro-pon-power
 		echo "zte hx5-fm1pro-pon-power init script injected!"
 	fi
 	if [ -d "./target/linux/zte/patches-7.3" ] && [ ! -f "./target/linux/zte/patches-7.3/243-pci-hx5-wifi.patch" ]; then
-		cp -f "/243-pci-hx5-wifi.patch" ./target/linux/zte/patches-7.3/
+		cp -f "$ZTE_HX5_DIR/243-pci-hx5-wifi.patch" ./target/linux/zte/patches-7.3/
 		echo "zte 243-pci-hx5-wifi.patch injected!"
 	fi
 fi
 
-# 仅针对 ZWRT-ZX279133-HX5-FM1PRO-NOWIFI：裁剪 DTS 中纯 Wi-Fi 硬件资源
+# 仅针对 ZWRT-ZX279133-NOWIFI：裁剪 DTS 中纯 Wi-Fi 硬件资源
 # （移除 32 MiB woe_ddr_reserved 保留内存，禁用 pcie0/pcie1/msi0/msi1/woe 并移除
 # Wi-Fi 专用属性；保留 wlan/wlan_ext 只读分区与 compatible，避免打乱分区表及升级校验）。
-if [[ "${WRT_CONFIG:-}" == "ZWRT-ZX279133-HX5-FM1PRO-NOWIFI" ]]; then
+if [[ "${WRT_CONFIG:-}" == "ZWRT-ZX279133-NOWIFI" ]]; then
 	HX5_DTS="target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-cmdc-hx5-fm1pro.dts"
 	if [ ! -f "$HX5_DTS" ]; then
 		echo "ERROR: $HX5_DTS not found for $WRT_CONFIG" >&2

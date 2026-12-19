@@ -29,115 +29,16 @@ permissions: write-all
 
 #CI任务
 jobs:
-  config:
-    name: ZWRT-ZX279133
+  config-wifi:
+    name: ZWRT-ZX279133-WIFI
 
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
     with:
-      #编译配置（机型配置，插件集中在 GENERAL-ZWRT.txt）
-      WRT_CONFIG: ZWRT-ZX279133
+      #编译配置（有 Wi-Fi 多机型，插件集中在 GENERAL-ZWRT.txt）
+      WRT_CONFIG: ZWRT-ZX279133-WIFI
       #适用设备
-      WRT_DEVICE: STAR SG350H
-      #默认主题
-      WRT_THEME: vantage
-      #默认主机名
-      WRT_NAME: ZWRT
-      #默认WIFI名称（SG350H 无无线，仅占位）
-      WRT_SSID: ZWRT
-      #默认WIFI密码
-      WRT_WORD: 12345678
-      #默认地址
-      WRT_IP: 192.168.1.1
-      #默认密码，仅作提示，修改无用
-      WRT_PW: 无
-      #源码分支
-      WRT_BRANCH: next
-      #源码名称
-      WRT_SOURCE: fxfall/ZWRT
-      #插件调整
-      WRT_PACKAGE: ${{inputs.PACKAGE}}
-      #仅输出配置文件
-      WRT_TEST: ${{inputs.TEST || false}}
-      #通用插件配置（ZWRT 专用）
-      WRT_GENERAL_FILE: GENERAL-ZWRT
-
-  config-d840n:
-    name: ZWRT-ZX279133-D840N
-
-    #调用公用编译核心WRT-CORE.yml
-    uses: ./.github/workflows/WRT-CORE.yml
-    with:
-      #编译配置（Skyworth SK-D840N，插件集中在 GENERAL-ZWRT.txt）
-      WRT_CONFIG: ZWRT-ZX279133-D840N
-      #适用设备
-      WRT_DEVICE: Skyworth SK-D840N
-      #默认主题
-      WRT_THEME: vantage
-      #默认主机名
-      WRT_NAME: ZWRT
-      #默认WIFI名称（有线/占位）
-      WRT_SSID: ZWRT
-      #默认WIFI密码
-      WRT_WORD: 12345678
-      #默认地址
-      WRT_IP: 192.168.1.1
-      #默认密码，仅作提示，修改无用
-      WRT_PW: 无
-      #源码分支
-      WRT_BRANCH: next
-      #源码名称
-      WRT_SOURCE: fxfall/ZWRT
-      #插件调整
-      WRT_PACKAGE: ${{inputs.PACKAGE}}
-      #仅输出配置文件
-      WRT_TEST: ${{inputs.TEST || false}}
-      #通用插件配置（ZWRT 专用）
-      WRT_GENERAL_FILE: GENERAL-ZWRT
-
-  config-f7005mv3:
-    name: ZWRT-ZX279133-F7005MV3
-
-    #调用公用编译核心WRT-CORE.yml
-    uses: ./.github/workflows/WRT-CORE.yml
-    with:
-      #编译配置（ZTE ZXHN F7005MV3，插件集中在 GENERAL-ZWRT.txt）
-      WRT_CONFIG: ZWRT-ZX279133-F7005MV3
-      #适用设备
-      WRT_DEVICE: ZTE ZXHN F7005MV3
-      #默认主题
-      WRT_THEME: vantage
-      #默认主机名
-      WRT_NAME: ZWRT
-      #默认WIFI名称（有线/占位）
-      WRT_SSID: ZWRT
-      #默认WIFI密码
-      WRT_WORD: 12345678
-      #默认地址
-      WRT_IP: 192.168.1.1
-      #默认密码，仅作提示，修改无用
-      WRT_PW: 无
-      #源码分支
-      WRT_BRANCH: next
-      #源码名称
-      WRT_SOURCE: fxfall/ZWRT
-      #插件调整
-      WRT_PACKAGE: ${{inputs.PACKAGE}}
-      #仅输出配置文件
-      WRT_TEST: ${{inputs.TEST || false}}
-      #通用插件配置（ZWRT 专用）
-      WRT_GENERAL_FILE: GENERAL-ZWRT
-
-  config-hx5-fm1pro:
-    name: ZWRT-ZX279133-HX5-FM1PRO
-
-    #调用公用编译核心WRT-CORE.yml
-    uses: ./.github/workflows/WRT-CORE.yml
-    with:
-      #编译配置（CMDC HX5-FM1Pro，vid=155，插件集中在 GENERAL-ZWRT.txt）
-      WRT_CONFIG: ZWRT-ZX279133-HX5-FM1PRO
-      #适用设备
-      WRT_DEVICE: CMDC HX5-FM1Pro
+      WRT_DEVICE: Skyworth SK-D847N / CMDC HX5-FM1Pro
       #默认主题
       WRT_THEME: vantage
       #默认主机名
@@ -161,54 +62,21 @@ jobs:
       #通用插件配置（ZWRT 专用）
       WRT_GENERAL_FILE: GENERAL-ZWRT
 
-  config-hx5-fm1pro-nowifi:
-    name: ZWRT-ZX279133-HX5-FM1PRO-NOWIFI
+  config-nowifi:
+    name: ZWRT-ZX279133-NOWIFI
 
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
     with:
-      #编译配置（CMDC HX5-FM1Pro，vid=155，无无线/Mesh/过渡隧道精简版）
-      WRT_CONFIG: ZWRT-ZX279133-HX5-FM1PRO-NOWIFI
+      #编译配置（无 Wi-Fi 多机型，插件集中在 GENERAL-ZWRT.txt；HX5-FM1Pro 裁剪 DTS 禁 PCIe/WOE）
+      WRT_CONFIG: ZWRT-ZX279133-NOWIFI
       #适用设备
-      WRT_DEVICE: CMDC HX5-FM1Pro (No-WiFi)
+      WRT_DEVICE: STAR SG350H / Skyworth SK-D840N / ZTE ZXHN F7005MV3 / CMDC HX5-FM1Pro (No-WiFi)
       #默认主题
       WRT_THEME: vantage
       #默认主机名
       WRT_NAME: ZWRT
-      #默认WIFI名称
-      WRT_SSID: ZWRT
-      #默认WIFI密码
-      WRT_WORD: 12345678
-      #默认地址
-      WRT_IP: 192.168.1.1
-      #默认密码，仅作提示，修改无用
-      WRT_PW: 无
-      #源码分支
-      WRT_BRANCH: next
-      #源码名称
-      WRT_SOURCE: fxfall/ZWRT
-      #插件调整
-      WRT_PACKAGE: ${{inputs.PACKAGE}}
-      #仅输出配置文件
-      WRT_TEST: ${{inputs.TEST || false}}
-      #通用插件配置（ZWRT 专用）
-      WRT_GENERAL_FILE: GENERAL-ZWRT
-
-  config-d847n:
-    name: ZWRT-ZX279133-D847N
-
-    #调用公用编译核心WRT-CORE.yml
-    uses: ./.github/workflows/WRT-CORE.yml
-    with:
-      #编译配置（Skyworth SK-D847N，插件集中在 GENERAL-ZWRT.txt）
-      WRT_CONFIG: ZWRT-ZX279133-D847N
-      #适用设备
-      WRT_DEVICE: Skyworth SK-D847N
-      #默认主题
-      WRT_THEME: vantage
-      #默认主机名
-      WRT_NAME: ZWRT
-      #默认WIFI名称
+      #默认WIFI名称（无无线，仅占位）
       WRT_SSID: ZWRT
       #默认WIFI密码
       WRT_WORD: 12345678

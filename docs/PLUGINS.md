@@ -162,10 +162,10 @@ CONFIG_PACKAGE_luci-app-ddns=y
 
 | 工作流 | 平台配置 | 源码 |
 |---|---|---|
-| ZWRT-ALL | ZWRT-ZX279133 | `fxfall/ZWRT` 分支 `next` |
+| ZWRT-ALL | ZWRT-ZX279133-WIFI / ZWRT-ZX279133-NOWIFI | `fxfall/ZWRT` 分支 `next` |
 | RTL9617C-ALL | RTL9617C-PT1570R10-4GE | `crysister/rtl9617c-immortalwrt` 分支 `master` |
 
-`Auto-Clean` 只保留最近 1 个 Release（`releases_keep_latest: 1`），被删版本对应的
+`Auto-Clean` 只保留最近 3 个 Release（`releases_keep_latest: 3`），被删版本对应的
 Tag 一并删除；由于现在每周只编译一次，保留上一版可避免当周编译失败时整周无固件可用。
 
 `Cache-Clean` 每月 1 日 UTC 20:00（北京时间 2 日 4 点）清理全部构建缓存，频率低于周构建，
