@@ -50,3 +50,71 @@ FIX "natmapt" "$PACKAGE_PATH/luci-app-natmapt" sed -i "s/network/services/g" \
 
 # Skyworth SK-D847N 已合入上游 ZWRT next（bd2bd9a3），DTS 与机型定义由上游维护，
 # 原 Patches/zte/sk-d847n 临时注入补丁已移除。
+
+# 仅针对 ZWRT-ZX279133-G7615-NOWIFI：裁剪 DTS 中纯 Wi-Fi 硬件资源
+# （移除 32 MiB woe_ddr_reserved 保留内存，禁用 pcie0/pcie1/msi0/msi1/woe；
+# 保留 wlan/wlan_ext 只读分区与 compatible="zte,g7615"，避免打乱分区表及升级校验）。
+if [[ "${WRT_CONFIG:-}" == "ZWRT-ZX279133-G7615-NOWIFI" ]]; then
+	G7615_DTS="target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-zte-g7615.dts"
+	if [ ! -f "$G7615_DTS" ]; then
+		echo "ERROR: $G7615_DTS not found for $WRT_CONFIG" >&2
+		exit 1
+	fi
+	python3 - "$G7615_DTS" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8") as f:
+    text = f.read()
+
+orig = text
+
+# 1. 移除仅含 woe_ddr_reserved: buffer@93000000 的 reserved-memory 块
+text, n_res = re.subn(
+    r'\treserved-memory\s*\{[^{}]*woe_ddr_reserved:\s*buffer@93000000\s*\{[^{}]*\};\s*\};\n\n',
+    '',
+    text,
+    count=1,
+    flags=re.S,
+)
+if n_res != 1:
+    sys.exit(f"ERROR: failed to strip woe_ddr_reserved block in {path} (matched {n_res})")
+
+# 2. 禁用 &msi0, &pcie0, &msi1, &pcie1
+for node in ("msi0", "pcie0", "msi1", "pcie1"):
+    text, n = re.subn(
+        rf'(&{node}\s*\{{\s*\n\tstatus\s*=\s*)"okay"(;\s*\n\}})',
+        r'\1"disabled"\2',
+        text,
+        count=1,
+    )
+    if n != 1:
+        sys.exit(f"ERROR: failed to disable &{node} in {path} (matched {n})")
+
+# 3. 禁用 &woe 并移除 memory-region = <&woe_ddr_reserved>;
+text, n_woe = re.subn(
+    r'(&woe\s*\{\s*\n)(?:\tmemory-region\s*=\s*<&woe_ddr_reserved>;\s*\n)?(\tstatus\s*=\s*)"okay"(;\s*\n\})',
+    r'\1\2"disabled"\3',
+    text,
+    count=1,
+)
+if n_woe != 1:
+    sys.exit(f"ERROR: failed to disable &woe in {path} (matched {n_woe})")
+
+# 4. 严格校验结果（忽略顶部硬件说明注释中的文本）
+assert "woe_ddr_reserved:" not in text, "woe_ddr_reserved node still present!"
+assert "<&woe_ddr_reserved>" not in text, "woe_ddr_reserved phandle reference still present!"
+assert "buffer@93000000" not in text, "buffer@93000000 still present!"
+assert 'label = "wlan";' in text, 'partition label = "wlan" missing!'
+assert 'label = "wlan_ext";' in text, 'partition label = "wlan_ext" missing!'
+assert '"zte,g7615"' in text, 'compatible "zte,g7615" missing!'
+for node in ("msi0", "pcie0", "msi1", "pcie1", "woe"):
+    assert re.search(rf'&{node}\s*\{{\s*status\s*=\s*"disabled";\s*\}}', text), f"&{node} not disabled!"
+assert text != orig, "DTS unchanged!"
+
+with open(path, "w", encoding="utf-8", newline="\n") as f:
+    f.write(text)
+print(f"g7615-nowifi DTS patched: {path}")
+PY
+fi
