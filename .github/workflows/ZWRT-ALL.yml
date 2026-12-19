@@ -128,16 +128,16 @@ jobs:
       #通用插件配置（ZWRT 专用）
       WRT_GENERAL_FILE: GENERAL-ZWRT
 
-  config-g7615:
-    name: ZWRT-ZX279133-G7615
+  config-hx5-fm1pro:
+    name: ZWRT-ZX279133-HX5-FM1PRO
 
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
     with:
-      #编译配置（ZTE ZXHN G7615 V1 / CMDC HX5-FM1Pro，插件集中在 GENERAL-ZWRT.txt）
-      WRT_CONFIG: ZWRT-ZX279133-G7615
+      #编译配置（CMDC HX5-FM1Pro，vid=155，插件集中在 GENERAL-ZWRT.txt）
+      WRT_CONFIG: ZWRT-ZX279133-HX5-FM1PRO
       #适用设备
-      WRT_DEVICE: ZTE ZXHN G7615
+      WRT_DEVICE: CMDC HX5-FM1Pro
       #默认主题
       WRT_THEME: vantage
       #默认主机名
@@ -161,16 +161,16 @@ jobs:
       #通用插件配置（ZWRT 专用）
       WRT_GENERAL_FILE: GENERAL-ZWRT
 
-  config-g7615-nowifi:
-    name: ZWRT-ZX279133-G7615-NOWIFI
+  config-hx5-fm1pro-nowifi:
+    name: ZWRT-ZX279133-HX5-FM1PRO-NOWIFI
 
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
     with:
-      #编译配置（ZTE ZXHN G7615 V1 / CMDC HX5-FM1Pro，无无线/Mesh/过渡隧道精简版）
-      WRT_CONFIG: ZWRT-ZX279133-G7615-NOWIFI
+      #编译配置（CMDC HX5-FM1Pro，vid=155，无无线/Mesh/过渡隧道精简版）
+      WRT_CONFIG: ZWRT-ZX279133-HX5-FM1PRO-NOWIFI
       #适用设备
-      WRT_DEVICE: ZTE ZXHN G7615 (No-WiFi)
+      WRT_DEVICE: CMDC HX5-FM1Pro (No-WiFi)
       #默认主题
       WRT_THEME: vantage
       #默认主机名

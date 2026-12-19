@@ -73,16 +73,16 @@ if [ -d "./target/linux/zte/files/arch/arm64/boot/dts/zte" ] && [ -d "./target/l
 	fi
 fi
 
-# 仅针对 ZWRT-ZX279133-G7615-NOWIFI：裁剪 DTS 中纯 Wi-Fi 硬件资源
-# （移除 32 MiB woe_ddr_reserved 保留内存，禁用 pcie0/pcie1/msi0/msi1/woe；
-# 保留 wlan/wlan_ext 只读分区与 compatible="zte,g7615"，避免打乱分区表及升级校验）。
-if [[ "${WRT_CONFIG:-}" == "ZWRT-ZX279133-G7615-NOWIFI" ]]; then
-	G7615_DTS="target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-zte-g7615.dts"
-	if [ ! -f "$G7615_DTS" ]; then
-		echo "ERROR: $G7615_DTS not found for $WRT_CONFIG" >&2
+# 仅针对 ZWRT-ZX279133-HX5-FM1PRO-NOWIFI：裁剪 DTS 中纯 Wi-Fi 硬件资源
+# （移除 32 MiB woe_ddr_reserved 保留内存，禁用 pcie0/pcie1/msi0/msi1/woe 并移除
+# Wi-Fi 专用属性；保留 wlan/wlan_ext 只读分区与 compatible，避免打乱分区表及升级校验）。
+if [[ "${WRT_CONFIG:-}" == "ZWRT-ZX279133-HX5-FM1PRO-NOWIFI" ]]; then
+	HX5_DTS="target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-cmdc-hx5-fm1pro.dts"
+	if [ ! -f "$HX5_DTS" ]; then
+		echo "ERROR: $HX5_DTS not found for $WRT_CONFIG" >&2
 		exit 1
 	fi
-	python3 - "$G7615_DTS" <<'PY'
+	python3 - "$HX5_DTS" <<'PY'
 import re
 import sys
 
@@ -103,11 +103,11 @@ text, n_res = re.subn(
 if n_res != 1:
     sys.exit(f"ERROR: failed to strip woe_ddr_reserved block in {path} (matched {n_res})")
 
-# 2. 禁用 &msi0, &pcie0, &msi1, &pcie1
+# 2. 禁用 &msi0, &pcie0, &msi1, &pcie1（同时移除 pcie0/pcie1 上的 Wi-Fi 专用属性）
 for node in ("msi0", "pcie0", "msi1", "pcie1"):
     text, n = re.subn(
-        rf'(&{node}\s*\{{\s*\n\tstatus\s*=\s*)"okay"(;\s*\n\}})',
-        r'\1"disabled"\2',
+        rf'(&{node}\s*\{{\s*\n)[^{{}}]*(\tstatus\s*=\s*)"okay"(;\s*\n\}})',
+        r'\1\2"disabled"\3',
         text,
         count=1,
     )
@@ -128,8 +128,11 @@ if n_woe != 1:
 assert "woe_ddr_reserved:" not in text, "woe_ddr_reserved node still present!"
 assert "<&woe_ddr_reserved>" not in text, "woe_ddr_reserved phandle reference still present!"
 assert "buffer@93000000" not in text, "buffer@93000000 still present!"
+assert "wifi-reset-gpios" not in text, "wifi-reset-gpios still present!"
+assert "zte,wait-for-wifi" not in text, "zte,wait-for-wifi still present!"
 assert 'label = "wlan";' in text, 'partition label = "wlan" missing!'
 assert 'label = "wlan_ext";' in text, 'partition label = "wlan_ext" missing!'
+assert '"cmdc,hx5-fm1pro"' in text, 'compatible "cmdc,hx5-fm1pro" missing!'
 assert '"zte,g7615"' in text, 'compatible "zte,g7615" missing!'
 for node in ("msi0", "pcie0", "msi1", "pcie1", "woe"):
     assert re.search(rf'&{node}\s*\{{\s*status\s*=\s*"disabled";\s*\}}', text), f"&{node} not disabled!"
@@ -137,6 +140,6 @@ assert text != orig, "DTS unchanged!"
 
 with open(path, "w", encoding="utf-8", newline="\n") as f:
     f.write(text)
-print(f"g7615-nowifi DTS patched: {path}")
+print(f"hx5-fm1pro-nowifi DTS patched: {path}")
 PY
 fi
