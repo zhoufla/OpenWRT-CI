@@ -51,8 +51,9 @@ FIX "natmapt" "$PACKAGE_PATH/luci-app-natmapt" sed -i "s/network/services/g" \
 # Skyworth SK-D847N 已合入上游 ZWRT next（bd2bd9a3），DTS 与机型定义由上游维护，
 # 原 Patches/zte/sk-d847n 临时注入补丁已移除。
 
-# CMDC HX5-FM1Pro (vid=155) 尚未合入上游 ZWRT next，通过 CI 临时注入 DTS、机型定义、
-# PON S96 延迟拉高脚本与 PCIe/Wi-Fi 复位时序补丁；上游合入后自动跳过。
+# CMDC HX5-FM1Pro (vid=155) 尚未合入上游 ZWRT next，通过 CI 临时注入 DTS（已采用
+# 738 xgpon-apd-gpios + zte,pri-i2c 懒使能）、机型定义与 PCIe/Wi-Fi 复位时序补丁；
+# 上游合入后自动跳过。
 ZTE_HX5_DIR="${GITHUB_WORKSPACE}/Patches/zte/hx5-fm1pro"
 if [ -d "./target/linux/zte/files/arch/arm64/boot/dts/zte" ] && [ -d "./target/linux/zte/image/boards/community" ] && [ -d "$ZTE_HX5_DIR" ]; then
 	if [ ! -f "./target/linux/zte/image/boards/community/cmdc_hx5-fm1pro.mk" ]; then
@@ -61,11 +62,6 @@ if [ -d "./target/linux/zte/files/arch/arm64/boot/dts/zte" ] && [ -d "./target/l
 		echo "zte cmdc_hx5-fm1pro board files injected!"
 	else
 		echo "zte cmdc_hx5-fm1pro already exists upstream; skipping board file injection."
-	fi
-	if [ -d "./target/linux/zte/zx279133/base-files/etc/init.d" ] && [ ! -f "./target/linux/zte/zx279133/base-files/etc/init.d/hx5-fm1pro-pon-power" ]; then
-		cp -f "$ZTE_HX5_DIR/hx5-fm1pro-pon-power" ./target/linux/zte/zx279133/base-files/etc/init.d/
-		chmod 0755 ./target/linux/zte/zx279133/base-files/etc/init.d/hx5-fm1pro-pon-power
-		echo "zte hx5-fm1pro-pon-power init script injected!"
 	fi
 	if [ -d "./target/linux/zte/patches-7.3" ] && [ ! -f "./target/linux/zte/patches-7.3/243-pci-hx5-wifi.patch" ]; then
 		cp -f "$ZTE_HX5_DIR/243-pci-hx5-wifi.patch" ./target/linux/zte/patches-7.3/

@@ -11,9 +11,11 @@
  *      txp-gpios = gpio2.2 (active-low), opsd-gpios = gpio2.1 (active-low),
  *      BOB_CHIP_RESET = gpio0.14 (gpio-hog output-high).
  *      NOTE: gpio0.3 (pon-rx-apd-en, mislabeled SLIC_RST in OEM GpioInfoTbl)
- *      is asserted late by /etc/init.d/hx5-fm1pro-pon-power (START=96) rather
- *      than as an early gpio-hog, avoiding cold-boot crashes when fiber is
- *      plugged in. gpio2.4 is left untouched (shared with RTL8221B PHY reset).
+ *      is wired as xgpon-apd-gpios with zte,pri-i2c = <&i2c0> so the PON driver
+ *      (patch 738) enables it lazily when LOS >= 3s and primary BoB A2h RX
+ *      stays dark, avoiding cold-boot hangs when fiber is plugged in without
+ *      requiring a userspace init script. gpio2.4 is left untouched (shared
+ *      with RTL8221B PHY reset).
  *  - Front UI LEDs corrected for HX5-FM1Pro (vid=155):
  *      led-power = gpio2.14, led-lan1 = gpio4.4 (avoids gpio2.5 WIFI_1V),
  *      led-usb = gpio0.0, led-wps = gpio1.11, led-wlan = gpio2.6,
@@ -214,6 +216,8 @@
 &pon_port {
 	txp-gpios = <&gpio2 2 GPIO_ACTIVE_LOW>;
 	opsd-gpios = <&gpio2 1 GPIO_ACTIVE_LOW>;
+	xgpon-apd-gpios = <&gpio0 3 GPIO_ACTIVE_HIGH>;
+	zte,pri-i2c = <&i2c0>;
 };
 
 &spifc {
