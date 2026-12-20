@@ -42,6 +42,14 @@ FIX "theme-vantage" "$PACKAGE_PATH/luci-theme-vantage" sed -i \
 FIX "natmapt" "$PACKAGE_PATH/luci-app-natmapt" sed -i "s/network/services/g" \
 	"$PACKAGE_PATH/luci-app-natmapt/root/usr/share/luci/menu.d/luci-app-natmap.json"
 
+# 移除上游默认包列表里的 design 主题：CI 默认主题统一为 vantage（Bootstrap 仅作兜底）。
+# 上游 target/linux/zte/image/{pon-onus,routers}.mk 把 luci-theme-design 写进了
+# ZTE_ONU_COMMON_PACKAGES / 路由默认包，即使 GENERAL-ZWRT.txt 设 =n 也会被 DEVICE_PACKAGES 拉进 rootfs。
+for THEME_MK in target/linux/zte/image/pon-onus.mk target/linux/zte/image/routers.mk; do
+	FIX "theme-design" "$THEME_MK" sed -i \
+		-e 's/ luci-theme-design / /g' -e 's/ luci-theme-design$//' "$THEME_MK"
+done
+
 # ZCAM 占用统计（DIAG_SUMMARY 中的 zcam=%u/%u）已由上游 ZWRT next 的 737 补丁自带，
 # 原 998-net-zx279133-diag-summary-zcam.patch 与 737 重复会导致 hunk 冲突，故已移除。
 
