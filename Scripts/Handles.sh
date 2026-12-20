@@ -59,6 +59,8 @@ if [ -d "./target/linux/zte/files/arch/arm64/boot/dts/zte" ] && [ -d "./target/l
 	if [ ! -f "./target/linux/zte/image/boards/community/cmdc_hx5-fm1pro.mk" ]; then
 		cp -f "$ZTE_HX5_DIR/zx279132-cmdc-hx5-fm1pro.dts" ./target/linux/zte/files/arch/arm64/boot/dts/zte/
 		cp -f "$ZTE_HX5_DIR/cmdc_hx5-fm1pro.mk" ./target/linux/zte/image/boards/community/
+		# feeds install 已提前生成 targetinfo，而 scan.mk 不监听 boards/community/*.mk，清理缓存以让 defconfig 重新扫描新机型
+		rm -f ./tmp/.targetinfo ./tmp/.config-target.in ./tmp/info/.targetinfo-*
 		echo "zte cmdc_hx5-fm1pro board files injected!"
 	else
 		echo "zte cmdc_hx5-fm1pro already exists upstream; skipping board file injection."
