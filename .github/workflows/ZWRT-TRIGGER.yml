@@ -1,0 +1,52 @@
+name: ZWRT Trigger
+run-name: ZWRT trigger from comment ${{ github.event.comment.id }}
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: >-
+      github.repository_id == '1496476757'
+      && github.repository == 'zhoufla/OpenWRT-CI'
+      && github.event.issue.id == 7147782931
+      && github.event.issue.number == 1
+      && github.event.issue.pull_request == null
+      && github.event.issue.state == 'open'
+      && github.event.comment.user.id == 26113666
+      && github.event.sender.id == 26113666
+      && github.actor_id == '26113666'
+      && github.run_attempt == 1
+      && (github.event.comment.body == '/zwrt-build' || github.event.comment.body == '/zwrt-check')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    concurrency:
+      group: zwrt-build-dispatch
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: zhoufla/OpenWRT-CI
+      WORKFLOW: ZWRT-ALL.yml
+    steps:
+      - name: Verify workflow is active
+        shell: bash
+        run: |
+          set -euo pipefail
+          state=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW" --jq '.state')
+          test "$state" = active
+      - name: Start the existing build and release workflow
+        if: github.event.comment.body == '/zwrt-build'
+        shell: bash
+        run: |
+          set -euo pipefail
+          active=$(gh run list --repo "$REPO" --workflow "$WORKFLOW" --limit 30 --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [[ "$active" != 0 ]]; then
+            echo 'A ZWRT build is already pending or running; no second build was started.'
+            exit 1
+          fi
+          gh workflow run "$WORKFLOW" --repo "$REPO" --ref main
