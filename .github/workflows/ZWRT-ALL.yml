@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 zhoufla
 
-#CI项目：ZWRT（ZTE ZX279133 平台，fxfall/ZWRT next 分支 / ZWRT Next v3.0，Linux 7.3 + NPU/SEC 硬件加速）
+#CI项目：ZWRT（ZTE ZX279133 平台，zhoufla/ZWRT ci-next 分支（构建时并入同步分支 next） / ZWRT Next v3.0，Linux 7.3 + NPU/SEC 硬件加速）
 name: ZWRT-ALL
 
 #CI计划
@@ -52,9 +52,10 @@ jobs:
       #默认密码，仅作提示，修改无用
       WRT_PW: 无
       #源码分支
-      WRT_BRANCH: next
+      WRT_BRANCH: ci-next
+      WRT_SYNC_BRANCH: next
       #源码名称
-      WRT_SOURCE: fxfall/ZWRT
+      WRT_SOURCE: zhoufla/ZWRT
       #插件调整
       WRT_PACKAGE: ${{inputs.PACKAGE}}
       #仅输出配置文件
@@ -85,9 +86,10 @@ jobs:
       #默认密码，仅作提示，修改无用
       WRT_PW: 无
       #源码分支
-      WRT_BRANCH: next
+      WRT_BRANCH: ci-next
+      WRT_SYNC_BRANCH: next
       #源码名称
-      WRT_SOURCE: fxfall/ZWRT
+      WRT_SOURCE: zhoufla/ZWRT
       #插件调整
       WRT_PACKAGE: ${{inputs.PACKAGE}}
       #仅输出配置文件

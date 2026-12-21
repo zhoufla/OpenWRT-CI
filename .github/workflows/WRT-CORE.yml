@@ -34,6 +34,9 @@ on:
       WRT_BRANCH:
         required: true
         type: string
+      WRT_SYNC_BRANCH:
+        required: false
+        type: string
       WRT_SOURCE:
         required: true
         type: string
@@ -61,6 +64,7 @@ env:
   WRT_REPO: https://github.com/${{inputs.WRT_SOURCE}}.git
   WRT_BRANCH: ${{inputs.WRT_BRANCH}}
   WRT_SOURCE: ${{inputs.WRT_SOURCE}}
+  WRT_SYNC_BRANCH: ${{inputs.WRT_SYNC_BRANCH}}
   WRT_PACKAGE: ${{inputs.WRT_PACKAGE}}
   WRT_TEST: ${{inputs.WRT_TEST}}
   WRT_GENERAL_FILE: ${{inputs.WRT_GENERAL_FILE}}
@@ -132,13 +136,28 @@ jobs:
       - name: Clone Code
         id: clone-code
         run: |
-          git clone --depth=1 --single-branch --branch $WRT_BRANCH $WRT_REPO ./wrt/
+          if [[ -n "$WRT_SYNC_BRANCH" ]]; then
+            git check-ref-format --branch "$WRT_SYNC_BRANCH"
+            git clone --filter=blob:none --single-branch --branch "$WRT_BRANCH" "$WRT_REPO" ./wrt/
+          else
+            git clone --depth=1 --single-branch --branch "$WRT_BRANCH" "$WRT_REPO" ./wrt/
+          fi
 
           cd ./wrt/
           WRT_HASH=$(git rev-parse HEAD)
-          echo "WRT_HASH=$WRT_HASH" >> $GITHUB_ENV
-          echo "WRT_CACHE_KEY=$WRT_CACHE_PREFIX-$WRT_HASH" >> $GITHUB_ENV
-          echo "cache_key=$WRT_CACHE_PREFIX-$WRT_HASH" >> "$GITHUB_OUTPUT"
+          WRT_SYNC_HASH=
+          if [[ -n "$WRT_SYNC_BRANCH" ]]; then
+            # Merge only in the runner checkout; never rewrite either remote branch.
+            git fetch --no-tags --filter=blob:none origin "refs/heads/$WRT_SYNC_BRANCH"
+            WRT_SYNC_HASH=$(git rev-parse FETCH_HEAD)
+            git -c user.name=OpenWRT-CI -c user.email=ci@users.noreply.github.com \
+              merge --no-ff --no-edit "$WRT_SYNC_HASH"
+            echo "WRT_SYNC_NOTE=并入分支：$WRT_SYNC_BRANCH ($WRT_SYNC_HASH)" >> "$GITHUB_ENV"
+          fi
+          CACHE_KEY="$WRT_CACHE_PREFIX-$WRT_HASH${WRT_SYNC_HASH:+-$WRT_SYNC_HASH}"
+          echo "WRT_HASH=$WRT_HASH" >> "$GITHUB_ENV"
+          echo "WRT_CACHE_KEY=$CACHE_KEY" >> "$GITHUB_ENV"
+          echo "cache_key=$CACHE_KEY" >> "$GITHUB_OUTPUT"
 
           # GitHub Action 移除国内下载源
           PROJECT_MIRRORS_FILE="./scripts/projectsmirrors.json"
@@ -336,6 +355,7 @@ jobs:
             源码：${{env.WRT_REPO}}
             分支：${{env.WRT_BRANCH}}
             提交：${{env.WRT_HASH}}
+            ${{env.WRT_SYNC_NOTE}}
 
             设备：${{env.WRT_DEVICE}}
             配置：${{env.WRT_CONFIG}}
