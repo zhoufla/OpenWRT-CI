@@ -72,6 +72,16 @@ UPDATE_PACKAGE "natmapt" "zhoufla/openwrt-natmapt" "master"
 UPDATE_PACKAGE "stuntman" "muink/openwrt-stuntman" "master"
 UPDATE_PACKAGE "luci-app-natmapt" "zhoufla/luci-app-natmapt" "master"
 
+# DDNSTO：仅 ZWRT 双版本；官方 SNAPSHOT 包（固定已核对的版本，默认禁用且不内置 Token）
+if [[ "${WRT_CONFIG:-}" == ZWRT-* ]]; then
+	UPDATE_PACKAGE "ddnsto" "linkease/ddnsto-openwrt-package" "main"
+	DDNSTO_REPO="./package/ddnsto-openwrt-package"
+	DDNSTO_COMMIT="85334210cd831dea0bc79570998c123335e3fd7c"
+	git -C "$DDNSTO_REPO" fetch --depth=1 origin "$DDNSTO_COMMIT" &&
+		git -C "$DDNSTO_REPO" checkout --detach "$DDNSTO_COMMIT" || exit 1
+	[[ -f "$DDNSTO_REPO/ddnsto/Makefile" && -f "$DDNSTO_REPO/luci-app-ddnsto/Makefile" ]] || exit 1
+fi
+
 #引入私有扩展脚本
 if [ -f "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh" ]; then
 	source "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh"
