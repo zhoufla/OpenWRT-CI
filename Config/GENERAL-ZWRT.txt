@@ -17,6 +17,7 @@ CONFIG_PACKAGE_luci-app-zerotier=y
 CONFIG_PACKAGE_luci-app-zte-iptv=y
 CONFIG_PACKAGE_luci-app-zte-pon=y
 CONFIG_PACKAGE_luci-app-zte-sqm=y
+CONFIG_PACKAGE_luci-app-zte-oc=y
 CONFIG_PACKAGE_luci-proto-wireguard=y
 #主题（vantage 为默认，保留 Bootstrap 兜底，关闭其余多余主题；未列出的 design 主题
 #  还会由上游 zte image 默认包列表带入，已在 Scripts/Handles.sh 中从 mk 文件移除）
