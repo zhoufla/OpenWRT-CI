@@ -224,6 +224,14 @@ jobs:
           make defconfig -j$(nproc)
           make clean -j$(nproc)
 
+      - name: Prepare Mihomo for Prism
+        if: ${{ !inputs.WRT_TEST }}
+        working-directory: ./wrt
+        run: |
+          if grep -qx 'CONFIG_PACKAGE_luci-app-prism=y' .config; then
+            "$GITHUB_WORKSPACE/Scripts/Mihomo.sh"
+          fi
+
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
         run: |
