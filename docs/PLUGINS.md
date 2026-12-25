@@ -1,6 +1,6 @@
 # 固件插件清单
 
-本文档说明本项目两个平台（ZWRT、RTL9617C）固件包含的插件、内核模块与系统组件，以及各自的作用。
+本文档说明 ZWRT 当前固件及 RTL9617C 历史固件的插件、内核模块与系统组件。RTL9617C 已停止 CI 编译，其章节仅作历史参考。
 
 - 生成依据：`Config/*.txt`、`Scripts/Packages.sh`、`Scripts/Settings.sh`、`Scripts/Handles.sh`、`.github/workflows/WRT-CORE.yml`
 - 配置变动后请同步更新本文档

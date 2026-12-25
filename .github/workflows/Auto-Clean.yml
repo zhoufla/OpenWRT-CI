@@ -21,7 +21,7 @@ jobs:
         with:
           gh_token: ${{secrets.GITHUB_TOKEN}}
           delete_releases: true
-          #保留最近 3 个 Release（对应 ZWRT-WIFI、ZWRT-NOWIFI、RTL9617C）
+          #保留最近 3 个 Release（既有保留策略不变）
           releases_keep_latest: 3
           #仅删除被删 Release 关联的 Tag，保留版本的 Tag 不受影响
           delete_tags: true
