@@ -1,71 +1,73 @@
 # OpenWRT-CI
 
-自用云编译项目，每周一北京时间 5:21 自动编译并发布 Release。**当前只编译 ZWRT 平台**：
+基于 GitHub Actions 的 ZWRT 自用固件编译项目，面向 ZTE ZX279133 / ZX279132 10G PON 光猫，提供 WiFi 与 NoWiFi 两种固件配置。
 
-- **ZTE ZX279133 / ZX279132**（[ZWRT-ALL](.github/workflows/ZWRT-ALL.yml)）：[zhoufla/ZWRT](https://github.com/zhoufla/ZWRT) `next`（有独立未合入 PR 时使用 `ci-next`，上游 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)）（ZWRT Next v3.0 测试分支，未来取代 `master`；Linux 7.3，四分区 ZFP 微码 + NPU flowtable + BTTL SEC 硬件加速 + 内核 BTF）
+[![ZWRT-ALL](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml/badge.svg)](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml) [下载固件](https://github.com/zhoufla/OpenWRT-CI/releases)
 
-项目最初从 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI) 起步（MIT，署名保留在 `LICENSE`），现已独立维护：**与上游不再保持 fork 关系，也不再同步上游**，工作流与脚本按本项目的需要自行裁剪。
+## 支持机型
 
-## 已归档的平台
-
-IPQ60XX/IPQ807X（`QCA-ALL`、`LIBWRT-ALL`）、Airoha AN7581/AN7583（`PONWRT-ALL`）以及早已停编的 IPQ53XX/IPQ95XX/MediaTek/Rockchip/X86，全部冻结在 **`archive/ipq-ponwrt`** 分支，不再编译、不再接收改动。
-
-该分支保留了这些平台的完整工作流、`Config/*.txt`、`DTS/`、`Files/`（qualcommax PCDN）、`CustomPackages/luci-app-3proxy`、`Scripts/Patch.sh`，以及 `WRT-CORE.yml` 中被移除的 `WRT_EXTRA_CONFIG` / `Custom Files` 分支。恢复方法见分支内 `ARCHIVE.md`。
-
-RTL9617C（友华 PT1570-R10 4GE）已停止自动及手动 CI 编译，移除了 `RTL9617C-ALL.yml` 编译入口；原配置、脚本、补丁和[维护说明](docs/RTL9617C.md)保留供历史参考。旧 Release 不因本次变更主动删除，仍遵循既有 Release 清理策略。
-
-# 机型说明
-
-| 工作流 | 平台 | 机型 | 产物 |
+| 机型 | SoC | 固件配置 | 设备标识 |
 |---|---|---|---|
-| ZWRT-ALL | ZTE ZX279133 | STAR SG350H（`star_sg350h`，10G PON 光猫） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
-| ZWRT-ALL | ZTE ZX279133 | Skyworth SK-D840N（`skyworth_sk-d840n`，10G PON 光猫） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
-| ZWRT-ALL | ZTE ZX279133 | Skyworth SK-D847N（`skyworth_sk-d847n`，10G PON 光猫 + Wi-Fi 6） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
-| ZWRT-ALL | ZTE ZX279133 | ZTE ZXHN F7005MV3（`zte_f7005mv3`，10G PON 光猫） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
-| ZWRT-ALL | ZTE ZX279132 | CMDC HX5-FM1Pro（`cmdc_hx5-fm1pro`，10G PON 光猫 + Wi-Fi 6） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
-| ZWRT-ALL | ZTE ZX279132 | CMDC HX5-FM1Pro (No-WiFi)（`ZWRT-ZX279133-NOWIFI`，无无线/Mesh 精简版，并禁用 DTS 中 PCIe/WOE 释放 32 MiB 内存，产物体现 `nowifi` 后缀） | `squashfs-sysupgrade.bin` + `initramfs.itb` |
+| STAR SG350H | ZX279133 | NoWiFi | `star_sg350h` |
+| Skyworth SK-D840N | ZX279133 | NoWiFi | `skyworth_sk-d840n` |
+| ZTE ZXHN F7005MV3 | ZX279133 | NoWiFi | `zte_f7005mv3` |
+| Skyworth SK-D847N | ZX279133 | WiFi | `skyworth_sk-d847n` |
+| CMDC HX5-FM1Pro（Syzygy） | ZX279132 | WiFi / NoWiFi | `cmdc_hx5-fm1pro` |
 
-ZWRT 配置按「机型配置 + 平台通用配置」拆分维护，通用文件由 `WRT_GENERAL_FILE` 指定：
+NoWiFi 版针对 HX5-FM1Pro 移除无线及 Mesh 软件包，禁用 DTS 中的 PCIe、MSI、WOE，并移除 32 MiB WOE 保留内存；保留原设备标识及分区布局。该机型的无无线版固件文件名含 `nowifi`。
 
-| 平台 | 机型配置 | 通用配置 | 额外追加 |
-|---|---|---|---|
-| ZWRT | `Config/ZWRT-ZX279133-WIFI.txt` / `Config/ZWRT-ZX279133-NOWIFI.txt` | `Config/GENERAL-ZWRT.txt` | — |
+## 固件特性
 
-# 插件说明
+- 跟进 ZWRT Next，包含 ZTE NPU 硬件转发、BTTL SEC 及 PON 管理。
+- 代理：Prism（源码内置，支持 mihomo-zte / sing-box-zte）。
+- 网络：NATMapT、Lumen（DDNS、证书、反代和端口中继）、WireGuard、ZeroTier、IPTV。
+- 设备管理：ZTE SQM、ZTE OC（当前仅 ZX279133 支持超频功能）、NPU 状态、CPU 调频、定时重启、CoreMark 首次启动跑分。
+- 存储：Mini DiskManager、USB 自动挂载。
+- 界面：Vantage 主题与网络仪表盘、简体中文、Bootstrap 备用主题。
 
-固件内的核心插件（完整清单及内核组件见 [docs/PLUGINS.md](docs/PLUGINS.md)）：
+完整插件及组件清单参见 [docs/PLUGINS.md](docs/PLUGINS.md)，每个实际固件的插件版本和配置以对应 Release 与 manifest 为准。
 
-| 分类 | 插件 |
+## 编译与发布
+
+| 项目 | 说明 |
 |---|---|
-| 代理 | `luci-app-prism`（源码树自带，对接 mihomo-zte / sing-box-zte，BTTL SEC 硬件加解密） |
-| 内网穿透 | `luci-app-natmapt`（zhoufla fork）+ `natmapt-notify-script-telegram`（端口变更 Telegram 通知）+ `stuntman-client` |
-| 网络 | `luci-app-lumen`（DDNS/证书/反代/端口中继）、`luci-app-zerotier`、`luci-proto-wireguard` |
-| 存储 / 共享 | `luci-app-mini-diskmanager`（4IceG 上游原版）+ `automount` |
-| 设备维护 | `luci-app-autoreboot`、`luci-app-cpufreq`（ZWRT）、`luci-app-uhttpd`、`luci-app-vlmcsd`（KMS 激活）、`luci-app-npu`（ZWRT，状态 → NPU 加速） |
-| 界面 | `luci-theme-vantage` + `luci-app-vantage`（网络仪表盘）、简体中文语言包 |
-| 跑分 | `coremark` + `coremark-firstrun`（首次启动跑一次，结果进首页「型号」） |
+| 固件源码 | [zhoufla/ZWRT](https://github.com/zhoufla/ZWRT)，跟随 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) |
+| 分支策略 | 平时使用与上游同步的 `next`；有独立未合入 PR 时使用 `ci-next`，编译时在 checkout 中并入 `next` |
+| 定时构建 | 每周一北京时间 05:21（UTC 周日 21:21），Auto-Clean 完成后触发 ZWRT-ALL |
+| 手动构建 | [Actions → ZWRT-ALL](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml) → Run workflow，选择 `main` |
+| 固件产物 | WiFi / NoWiFi 分别发布 Release，并附带 `.config`、manifest 和对应机型固件 |
+| 缓存 | 构建缓存分代维护；每月 2 日北京时间 04:00 清理缓存 |
+| Release 保留 | 仓库最近 3 个 Release |
 
-- 所有插件都来自源码树自带或官方 feeds（`immortalwrt/luci`、`immortalwrt/packages`、各自的平台 feed）。`Scripts/Packages.sh` 保留所需插件与历史 RTL9617C 条目（克隆到 `./package`，实际是否编译由配置决定），不再保留「克隆备用」的聚合仓库；临时加插件用工作流的 `PACKAGE` 参数。
-- 明确不编译：`samba4`（含 `kmod-fs-ksmbd`）、`attendedsysupgrade`（`Settings.sh` 还会从 feeds 的 luci collections 里删掉该项）、`homeproxy` / `sing-box`、`luci-app-msd_lite`。
+手动编译时，`PACKAGE` 可追加已有软件包的配置（多项使用 `\n` 分隔）；`TEST` 仅生成、发布配置文件，不编译固件。正常编译请保持 TEST 未勾选。
 
-# 目录说明
+## 固件下载与默认参数
 
-| 目录 | 内容 |
-|---|---|
-| `.github/workflows` | CI 工作流（`WRT-CORE` 为公用编译核心；ZWRT 工作流提供 `TEST` 配置校验） |
-| `Scripts` | 插件拉取、设置、修补脚本 |
-| `Patches` | 保留的历史 `rtl9617c/` 补丁（不再参与 CI 编译） |
-| `CustomPackages` | 源码树缺失时自动补入的本地软件包：`luci-app-npu`、`coremark-firstrun`、`luci-app-3proxy`（备用，未选中） |
-| `Config` | ZWRT .config 配置及历史 RTL9617C 配置 |
-| `docs` | 插件清单、RTL9617C 维护说明 |
-| `tests` | 历史 RTL9617C 固件产物校验（`verify.sh` + `test.uc`） |
+在 [Releases](https://github.com/zhoufla/OpenWRT-CI/releases) 中选择相应机型与 WiFi / NoWiFi 版本，核对设备标识、分区布局与实际源码提交后再使用。通常提供 `squashfs-sysupgrade.bin` 与 `initramfs.itb`；请遵循对应机型的安装说明，切勿跨机型或跨分区布局刷写。
 
-# 默认参数
-
-| 参数 | ZWRT-ALL |
+| 参数 | 默认值 |
 |---|---|
 | 登录地址 | `192.168.1.1` |
 | 主机名 | `ZWRT` |
-| 主题 | vantage |
-| 管理员密码 | 无（首次登录自行设置） |
+| 主题 | Vantage |
+| 管理员密码 | 无（首次登录请自行设置） |
 
+## 项目结构
+
+| 路径 | 用途 |
+|---|---|
+| `.github/workflows/ZWRT-ALL.yml` | 两组机型配置的编译入口 |
+| `.github/workflows/WRT-CORE.yml` | 通用构建、缓存与发布流程 |
+| `.github/workflows/ZWRT-TRIGGER.yml` | 维护者触发编译的入口 |
+| `.github/scripts/` | 构建环境准备与报告收集 |
+| `Config/GENERAL-ZWRT.txt` | 两组固件共享的插件及系统配置 |
+| `Config/ZWRT-ZX279133-{WIFI,NOWIFI}.txt` | 机型选择及无线差异配置 |
+| `Scripts/` | 插件拉取、构建设置及必要适配 |
+| `CustomPackages/` | 本地补充软件包 |
+| `docs/PLUGINS.md` | 插件与构建配置说明 |
+
+## 致谢
+
+固件源码来自 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 及各软件包上游项目。编译项目最初源自 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)，现独立维护。
+
+本仓库按 [MIT License](LICENSE) 发布，保留原作者署名。
