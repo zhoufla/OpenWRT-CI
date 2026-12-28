@@ -17,10 +17,7 @@
 
 G7615 指 ZX279132 四核平台的 V1（`zte_g7615`），不包括 G7615A、G7615AV5 或 G7615V2。持久化安装使用对应的 Syzygy 分区布局，详见[上游刷机与引导说明](https://github.com/fxfall/ZWRT/blob/next/docs/flashing/ttl-flash-g7615.md)。
 
-NoWiFi 版移除无线及 Mesh 软件包，并对 HX5-FM1Pro 与 G7615 V1 的机型包配置显式剔除无线驱动、固件、WPA 及校准数据组件。
-
-- HX5-FM1Pro：额外禁用 DTS 中的 PCIe、MSI、WOE，移除 32 MiB WOE 保留内存；保留原设备标识及分区布局。该机型 NoWiFi 固件文件名含 `nowifi`。
-- G7615 V1：当前仅做软件包裁剪，尚未进行与 HX5-FM1Pro 相同的 DTS 硬件资源裁剪；固件按所属 Release 的 `WIFI` / `NOWIFI` 标签区分。
+NoWiFi 版移除无线及 Mesh 软件包，对 HX5-FM1Pro 与 G7615 V1 的机型包配置显式剔除无线驱动、固件、WPA 及校准数据组件，同时额外禁用 DTS 中的 PCIe、MSI、WOE 并移除 32 MiB WOE 保留内存；保留原设备标识及分区布局。两款机型的 NoWiFi 固件文件名均含 `nowifi`。
 
 ## 固件特性
 
