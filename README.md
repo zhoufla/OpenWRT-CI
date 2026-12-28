@@ -13,15 +13,21 @@
 | ZTE ZXHN F7005MV3 | ZX279133 | NoWiFi | `zte_f7005mv3` |
 | Skyworth SK-D847N | ZX279133 | WiFi | `skyworth_sk-d847n` |
 | CMDC HX5-FM1Pro（Syzygy） | ZX279132 | WiFi / NoWiFi | `cmdc_hx5-fm1pro` |
+| ZTE ZXHN G7615 V1（Syzygy） | ZX279132 | WiFi / NoWiFi | `zte_g7615` |
 
-NoWiFi 版针对 HX5-FM1Pro 移除无线及 Mesh 软件包，禁用 DTS 中的 PCIe、MSI、WOE，并移除 32 MiB WOE 保留内存；保留原设备标识及分区布局。该机型的无无线版固件文件名含 `nowifi`。
+G7615 指 ZX279132 四核平台的 V1（`zte_g7615`），不包括 G7615A、G7615AV5 或 G7615V2。持久化安装使用对应的 Syzygy 分区布局，详见[上游刷机与引导说明](https://github.com/fxfall/ZWRT/blob/next/docs/flashing/ttl-flash-g7615.md)。
+
+NoWiFi 版移除无线及 Mesh 软件包，并对 HX5-FM1Pro 与 G7615 V1 的机型包配置显式剔除无线驱动、固件、WPA 及校准数据组件。
+
+- HX5-FM1Pro：额外禁用 DTS 中的 PCIe、MSI、WOE，移除 32 MiB WOE 保留内存；保留原设备标识及分区布局。该机型 NoWiFi 固件文件名含 `nowifi`。
+- G7615 V1：当前仅做软件包裁剪，尚未进行与 HX5-FM1Pro 相同的 DTS 硬件资源裁剪；固件按所属 Release 的 `WIFI` / `NOWIFI` 标签区分。
 
 ## 固件特性
 
 - 跟进 ZWRT Next，包含 ZTE NPU 硬件转发、BTTL SEC 及 PON 管理。
 - 代理：Prism（源码内置，支持 mihomo-zte / sing-box-zte）。
 - 网络：NATMapT、Lumen（DDNS、证书、反代和端口中继）、WireGuard、ZeroTier、IPTV。
-- 设备管理：ZTE SQM、ZTE OC（当前仅 ZX279133 支持超频功能）、NPU 状态、CPU 调频、定时重启、CoreMark 首次启动跑分。
+- 设备管理：ZTE SQM、ZTE OC（ZX279132 / ZX279133 均已有驱动支持，具体可用频率以机型及实机情况为准，默认不启用超频）、NPU 状态、CPU 调频、定时重启、CoreMark 首次启动跑分。
 - 存储：Mini DiskManager、USB 自动挂载。
 - 界面：Vantage 主题与网络仪表盘、简体中文、Bootstrap 备用主题。
 
@@ -43,7 +49,7 @@ NoWiFi 版针对 HX5-FM1Pro 移除无线及 Mesh 软件包，禁用 DTS 中的 P
 
 ## 固件下载与默认参数
 
-在 [Releases](https://github.com/zhoufla/OpenWRT-CI/releases) 中选择相应机型与 WiFi / NoWiFi 版本，核对设备标识、分区布局与实际源码提交后再使用。通常提供 `squashfs-sysupgrade.bin` 与 `initramfs.itb`；请遵循对应机型的安装说明，切勿跨机型或跨分区布局刷写。
+在 [Releases](https://github.com/zhoufla/OpenWRT-CI/releases) 中选择相应机型与 WiFi / NoWiFi 版本（以 Release 标签与资产文件名为准），核对设备标识、分区布局与实际源码提交后再使用。通常提供 `squashfs-sysupgrade.bin` 与 `initramfs.itb`；请遵循对应机型的安装说明，切勿跨机型或跨分区布局刷写。
 
 | 参数 | 默认值 |
 |---|---|
