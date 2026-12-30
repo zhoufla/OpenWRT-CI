@@ -44,7 +44,7 @@
 | `luci-app-zerotier` | ZeroTier 虚拟局域网（异地组网） |
 | `luci-proto-wireguard` + `wireguard-tools` + `rpcd-mod-wireguard` | WireGuard 协议支持与命令行工具 |
 | `luci-app-zte-pon` / `luci-app-zte-iptv` / `luci-app-zte-sqm` | ZTE 平台专属：PON 状态、IPTV、SQM 限速 |
-| `luci-app-zte-oc` | CPU 超频管理；当前内核支持 ZX279133，ZX279132 不支持超频功能 |
+| `luci-app-zte-oc` | NPU / CCI / NPPT 运行时频率控制（支持 ZX279133 / ZX279132，默认不启用超频） |
 
 > Telegram 提醒用法：LuCI「网络 → natmap → Notify Scripts」中勾选 EnNotify、选择 `Telegram`，
 > 在 Tokens 里填 `TOKEN=<机器人token>` 与 `CHAT_ID=<会话ID>` 两条，Text content 填自定义文本
@@ -58,7 +58,7 @@
 | `automount` + `ntfs3-mount` + `fuse3-utils` | USB 存储自动挂载、NTFS3 与 FUSE 支持 |
 | `luci-app-autoreboot` / `luci-app-cpufreq` / `luci-app-uhttpd` / `luci-app-package-manager` | 定时重启、调频、uhttpd 参数、软件包管理 |
 | `luci-app-vlmcsd` + `luci-i18n-vlmcsd-zh-cn` | KMS 激活服务（vlmcsd）的 LuCI 界面，来自 feeds |
-| `luci-app-npu` | 源码树缺失时由 `CustomPackages/` 补入：状态 → NPU 加速页（NPU 与流表统计） |
+| `luci-app-zte-ops` | ZWRT 上游自带只读诊断页（NNP 加速诊断、客户端流量台账与脱敏诊断包），替代已退役旧版 `luci-app-npu` |
 
 ### 界面、跑分与明确的关闭项
 
@@ -117,11 +117,11 @@ CONFIG_PACKAGE_luci-app-ddns=y
 ## 五、当前会运行的编译任务
 
 `Auto-Clean` 每周一北京时间 5:21（UTC 周日 21:21）运行，清理旧 Release 后，
-通过 `workflow_run` 触发 `ZWRT-ALL`，并行编译 WiFi / NoWiFi 两组配置：
+通过 `workflow_run` 触发 `ZWRT-ALL`，并行编译四组配置：
 
 | 工作流 | 平台配置 | 源码 |
 |---|---|---|
-| ZWRT-ALL | ZWRT-ZX279133-WIFI / ZWRT-ZX279133-NOWIFI | `zhoufla/ZWRT` 的 `next`（有未合入独立 PR 时使用 `ci-next` 并合并 `next`） |
+| ZWRT-ALL | ZWRT-ZX279133-WIFI / ZWRT-ZX279133-NOWIFI / ZWRT-ZX279132-WIFI / ZWRT-ZX279132-NOWIFI | `zhoufla/ZWRT` 的 `nnp`（同步上游 `fxfall/ZWRT` 的 `nnp`） |
 
 `Auto-Clean` 只保留仓库最近 3 个 Release（`releases_keep_latest: 3`），并删除相应旧 Tag；并非每个配置分别保留。
 

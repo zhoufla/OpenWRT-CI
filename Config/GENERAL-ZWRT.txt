@@ -125,5 +125,5 @@ CONFIG_COREMARK_OPTIMIZE_O3=y
 CONFIG_COREMARK_ENABLE_MULTITHREADING=y
 CONFIG_COREMARK_NUMBER_OF_THREADS=4
 CONFIG_PACKAGE_coremark-firstrun=y
-#NPU 硬件卸载状态页（状态 → NPU 加速）
-CONFIG_PACKAGE_luci-app-npu=y
+#ZWRT NNP 硬件卸载与只读诊断页（上游自带，替代旧版 luci-app-npu）
+CONFIG_PACKAGE_luci-app-zte-ops=y

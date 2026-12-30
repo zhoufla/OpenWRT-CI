@@ -1,0 +1,36 @@
+#设备平台
+CONFIG_TARGET_zte=y
+CONFIG_TARGET_zte_zx279132=y
+CONFIG_TARGET_MULTI_PROFILE=y
+CONFIG_TARGET_PER_DEVICE_ROOTFS=y
+#设备列表（无 Wi-Fi 机型：CMDC HX5-FM1Pro No-WiFi、ZTE ZXHN G7615 No-WiFi，上游原生 -nowifi 变体）
+CONFIG_TARGET_DEVICE_zte_zx279132_DEVICE_cmdc_hx5-fm1pro-nowifi=y
+CONFIG_TARGET_DEVICE_zte_zx279132_DEVICE_zte_g7615-nowifi=y
+
+#移除无线与 Mesh 组件（不加载 MT7916 射频固件、WED 卸载与 EasyMesh 代理）
+CONFIG_PACKAGE_kmod-mt7915e=n
+CONFIG_PACKAGE_kmod-mt7916-firmware=n
+CONFIG_PACKAGE_kmod-mt76-connac=n
+CONFIG_PACKAGE_kmod-mt76-core=n
+CONFIG_PACKAGE_kmod-mac80211=n
+CONFIG_PACKAGE_kmod-cfg80211=n
+CONFIG_PACKAGE_kmod-zte-nnp-wed=n
+CONFIG_PACKAGE_zte-nnp-wed-diag=n
+CONFIG_PACKAGE_wpad-openssl=n
+CONFIG_PACKAGE_hostapd-common=n
+CONFIG_PACKAGE_iw=n
+CONFIG_PACKAGE_iwinfo=n
+CONFIG_PACKAGE_wifi-scripts=n
+CONFIG_PACKAGE_wireless-regdb=n
+CONFIG_PACKAGE_zte-wlan-caldata=n
+CONFIG_PACKAGE_prplmesh=n
+CONFIG_PACKAGE_prplmesh-helper=n
+CONFIG_PACKAGE_rpcd-mod-iwinfo=n
+CONFIG_PACKAGE_ucode-mod-nl80211=n
+
+#移除 IPv4/IPv6 过渡隧道（注：kmod-ip6-tunnel 仍被 kmod-gre6 依赖，其余保持不变）
+CONFIG_PACKAGE_6in4=n
+CONFIG_PACKAGE_6rd=n
+CONFIG_PACKAGE_ds-lite=n
+CONFIG_PACKAGE_kmod-sit=n
+CONFIG_PACKAGE_kmod-ipip=n

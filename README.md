@@ -15,16 +15,16 @@
 | CMDC HX5-FM1Pro（Syzygy） | ZX279132 | WiFi / NoWiFi | `cmdc_hx5-fm1pro` |
 | ZTE ZXHN G7615 V1（Syzygy） | ZX279132 | WiFi / NoWiFi | `zte_g7615` |
 
-G7615 指 ZX279132 四核平台的 V1（`zte_g7615`），不包括 G7615A、G7615AV5 或 G7615V2。持久化安装使用对应的 Syzygy 分区布局，详见[上游刷机与引导说明](https://github.com/fxfall/ZWRT/blob/next/docs/flashing/ttl-flash-g7615.md)。
+G7615 指 ZX279132 四核平台的 V1（`zte_g7615`），不包括 G7615A、G7615AV5 或 G7615V2。持久化安装使用对应的 Syzygy 分区布局，详见[上游刷机与引导说明](https://github.com/fxfall/ZWRT/blob/nnp/docs/flashing/ttl-flash-g7615.md)。
 
-NoWiFi 版移除无线及 Mesh 软件包，对 HX5-FM1Pro 与 G7615 V1 的机型包配置显式剔除无线驱动、固件、WPA 及校准数据组件，同时额外禁用 DTS 中的 PCIe、MSI、WOE 并移除 32 MiB WOE 保留内存；保留原设备标识及分区布局。两款机型的 NoWiFi 固件文件名均含 `nowifi`。
+NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用上游 `nnp` 分支原生提供的 `cmdc_hx5-fm1pro-nowifi` 与 `zte_g7615-nowifi` 变体（独立无无线 DTS 及无 Wi-Fi 的 `DEVICE_PACKAGES`，保留原设备标识及分区布局，固件文件名自带 `nowifi`）。
 
 ## 固件特性
 
-- 跟进 ZWRT Next，包含 ZTE NPU 硬件转发、BTTL SEC 及 PON 管理。
+- 跟进 ZWRT NNP，包含单体 `kmod-nnp` 硬件转发、BTTL SEC 及 PON 管理。
 - 代理：Prism（源码内置，支持 mihomo-zte / sing-box-zte）。
 - 网络：NATMapT、Lumen（DDNS、证书、反代和端口中继）、WireGuard、ZeroTier、IPTV。
-- 设备管理：ZTE SQM、ZTE OC（ZX279132 / ZX279133 均已有驱动支持，具体可用频率以机型及实机情况为准，默认不启用超频）、NPU 状态、CPU 调频、定时重启、CoreMark 首次启动跑分。
+- 设备管理：ZTE SQM、ZTE OC（ZX279132 / ZX279133 均已有驱动支持，具体可用频率以机型及实机情况为准，默认不启用超频）、ZTE OPS 只读诊断（替代旧版 `luci-app-npu`）、CPU 调频、定时重启、CoreMark 首次启动跑分。
 - 存储：Mini DiskManager、USB 自动挂载。
 - 界面：Vantage 主题与网络仪表盘、简体中文、Bootstrap 备用主题。
 
@@ -35,10 +35,10 @@ NoWiFi 版移除无线及 Mesh 软件包，对 HX5-FM1Pro 与 G7615 V1 的机型
 | 项目 | 说明 |
 |---|---|
 | 固件源码 | [zhoufla/ZWRT](https://github.com/zhoufla/ZWRT)，跟随 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) |
-| 分支策略 | 平时使用与上游同步的 `next`；有独立未合入 PR 时使用 `ci-next`，编译时在 checkout 中并入 `next` |
+| 分支策略 | 默认使用与上游 `fxfall/ZWRT` 同步的 `nnp` 分支 |
 | 定时构建 | 每周一北京时间 05:21（UTC 周日 21:21），Auto-Clean 完成后触发 ZWRT-ALL |
 | 手动构建 | [Actions → ZWRT-ALL](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml) → Run workflow，选择 `main` |
-| 固件产物 | WiFi / NoWiFi 分别发布 Release，并附带 `.config`、manifest 和对应机型固件 |
+| 固件产物 | 按 `ZX279133-{WIFI,NOWIFI}` 与 `ZX279132-{WIFI,NOWIFI}` 四组分别发布 Release，并附带 `.config`、manifest 和对应机型固件 |
 | 缓存 | 构建缓存分代维护；每月 2 日北京时间 04:00 清理缓存 |
 | Release 保留 | 仓库最近 3 个 Release |
 
@@ -59,12 +59,13 @@ NoWiFi 版移除无线及 Mesh 软件包，对 HX5-FM1Pro 与 G7615 V1 的机型
 
 | 路径 | 用途 |
 |---|---|
-| `.github/workflows/ZWRT-ALL.yml` | 两组机型配置的编译入口 |
+| `.github/workflows/ZWRT-ALL.yml` | 四组机型配置（ZX279133 / ZX279132 × WiFi / NoWiFi）的编译入口 |
 | `.github/workflows/WRT-CORE.yml` | 通用构建、缓存与发布流程 |
 | `.github/workflows/ZWRT-TRIGGER.yml` | 维护者触发编译的入口 |
 | `.github/scripts/` | 构建环境准备与报告收集 |
-| `Config/GENERAL-ZWRT.txt` | 两组固件共享的插件及系统配置 |
-| `Config/ZWRT-ZX279133-{WIFI,NOWIFI}.txt` | 机型选择及无线差异配置 |
+| `Config/GENERAL-ZWRT.txt` | 各组固件共享的插件及系统配置 |
+| `Config/ZWRT-ZX279133-{WIFI,NOWIFI}.txt` | ZX279133 机型选择及无线差异配置 |
+| `Config/ZWRT-ZX279132-{WIFI,NOWIFI}.txt` | ZX279132 机型选择及无线差异配置 |
 | `Scripts/` | 插件拉取、构建设置及必要适配 |
 | `CustomPackages/` | 本地补充软件包 |
 | `docs/PLUGINS.md` | 插件与构建配置说明 |
