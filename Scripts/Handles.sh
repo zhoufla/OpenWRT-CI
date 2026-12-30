@@ -50,6 +50,11 @@ for THEME_MK in target/linux/zte/image/pon-onus.mk target/linux/zte/image/router
 		-e 's/ luci-theme-design / /g' -e 's/ luci-theme-design$//' "$THEME_MK"
 done
 
+# ZWRT 内核 BTTL SEC 已原生注册 /dev/crypto（上游 openssl/Config.in 仅排除了 TARGET_zte_zx279133，
+# 漏掉了拆出的 TARGET_zte_zx279132），改为排除整个 TARGET_zte，避免多编冗余 kmod-cryptodev 触发 -EEXIST 告警。
+OPENSSL_CFG="$PACKAGE_PATH/libs/openssl/Config.in"
+FIX "openssl-devcrypto-kmod" "$OPENSSL_CFG" sed -i 's/!TARGET_zte_zx279133/!TARGET_zte/g' "$OPENSSL_CFG"
+
 # ZCAM 占用统计（DIAG_SUMMARY 中的 zcam=%u/%u）已由上游 ZWRT next 的 737 补丁自带，
 # 原 998-net-zx279133-diag-summary-zcam.patch 与 737 重复会导致 hunk 冲突，故已移除。
 

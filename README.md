@@ -40,7 +40,7 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 | 手动构建 | [Actions → ZWRT-ALL](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml) → Run workflow，选择 `main` |
 | 固件产物 | 按 `ZX279133-{WIFI,NOWIFI}` 与 `ZX279132-{WIFI,NOWIFI}` 四组分别发布 Release，并附带 `.config`、manifest 和对应机型固件 |
 | 缓存 | 构建缓存分代维护；每月 2 日北京时间 04:00 清理缓存 |
-| Release 保留 | 仓库最近 3 个 Release |
+| Release 保留 | 仓库最近 4 个 Release |
 
 手动编译时，`PACKAGE` 可追加已有软件包的配置（多项使用 `\n` 分隔）；`TEST` 仅生成、发布配置文件，不编译固件。正常编译请保持 TEST 未勾选。
 

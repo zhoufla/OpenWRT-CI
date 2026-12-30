@@ -6,3 +6,10 @@ CONFIG_TARGET_PER_DEVICE_ROOTFS=y
 #设备列表（有 Wi-Fi 机型：CMDC HX5-FM1Pro、ZTE ZXHN G7615）
 CONFIG_TARGET_DEVICE_zte_zx279132_DEVICE_cmdc_hx5-fm1pro=y
 CONFIG_TARGET_DEVICE_zte_zx279132_DEVICE_zte_g7615=y
+
+#从 per-device DEVICE_PACKAGES 中显式剔除 FTTR 组件（不接从光猫，与旧固件对齐）
+CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279132_DEVICE_cmdc_hx5-fm1pro="-kmod-zte-zx279132-fpga -zte-fttrd -luci-app-zte-fttr"
+CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279132_DEVICE_zte_g7615="-kmod-zte-zx279132-fpga -zte-fttrd -luci-app-zte-fttr"
+CONFIG_PACKAGE_kmod-zte-zx279132-fpga=n
+CONFIG_PACKAGE_zte-fttrd=n
+CONFIG_PACKAGE_luci-app-zte-fttr=n
