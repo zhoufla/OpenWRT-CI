@@ -1,0 +1,52 @@
+name: BCM HG5382A3 Trigger
+run-name: BCM HG5382A3 trigger from comment ${{ github.event.comment.id }}
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: >-
+      github.repository_id == '1496476757'
+      && github.repository == 'zhoufla/OpenWRT-CI'
+      && github.event.issue.id == 7147782931
+      && github.event.issue.number == 1
+      && github.event.issue.pull_request == null
+      && github.event.issue.state == 'open'
+      && github.event.comment.user.id == 26113666
+      && github.event.sender.id == 26113666
+      && github.actor_id == '26113666'
+      && github.run_attempt == 1
+      && (github.event.comment.body == '/bcm-build' || github.event.comment.body == '/bcm-check')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    concurrency:
+      group: bcm-hg5382a3-build-dispatch
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: zhoufla/OpenWRT-CI
+      WORKFLOW: BCM-HG5382A3.yml
+    steps:
+      - name: Verify workflow is active
+        shell: bash
+        run: |
+          set -euo pipefail
+          state=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW" --jq '.state')
+          test "$state" = active
+      - name: Start the existing HG5382A3 artifact build
+        if: github.event.comment.body == '/bcm-build'
+        shell: bash
+        run: |
+          set -euo pipefail
+          active=$(gh run list --repo "$REPO" --workflow "$WORKFLOW" --limit 30 --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [[ "$active" != 0 ]]; then
+            echo 'A BCM HG5382A3 build is already pending or running; no second build was started.'
+            exit 1
+          fi
+          gh workflow run "$WORKFLOW" --repo "$REPO" --ref main
