@@ -2,7 +2,10 @@
 
 基于 GitHub Actions 编译中兴 ZX279133 / ZX279132 系列 ZWRT 固件和博通 BCM68560 烽火 HG5382A3 固件。
 
-[![ZWRT-ALL](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml/badge.svg)](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml) [下载固件](https://github.com/zhoufla/OpenWRT-CI/releases)
+| 平台 | 编译入口 | 触发方式 | 固件下载 |
+|---|---|---|---|
+| 博通 · 烽火 HG5382A3 | [BCM-HG5382A3](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/BCM-HG5382A3.yml) | Actions 手动运行或维护者评论 | 打开一次成功的完整构建，在 **Artifacts** 下载 |
+| 中兴 · ZX279133 / ZX279132 | [ZWRT-ALL](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml) | 每周定时或手动 | [Releases](https://github.com/zhoufla/OpenWRT-CI/releases) |
 
 ## 支持机型
 
@@ -22,13 +25,43 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 
 ## 博通 HG5382A3
 
-在 Actions 中手动运行 `BCM-HG5382A3`。默认编译 recovery 和 sysupgrade 两个 ITB，连同 SHA256、manifest、配置和源码提交记录上传到本次运行的 Artifacts。勾选 `test` 只生成配置和源码记录。博通不参与中兴定时任务及 Release 清理。
+### 编译与下载
 
-- 使用 [zhoufla/bcm685xx-immortalwrt 的 master](https://github.com/zhoufla/bcm685xx-immortalwrt/tree/master) 和 `configs/fiberhome-hg5382a3.config`。博通 feed 沿用源码设置，保留 Runner、PON、宽带桥接、QoS 和 OC，使用其依赖的 ethtool，CoreMark 采用双线程。
-- 排除 IPTV 插件、组播转单播服务、IGMP 维持程序和源码附带的播放列表。保留基础组播。单线配置去掉 MultiWAN 及其流量预测程序，CPU 调频只保留博通 OC。
-- 启用 `bcm685xx-fault-logd` 记录光链路和硬件异常。默认日志为 `/etc/bcm685xx/fault-history.jsonl`，上限 256 KiB、100 条记录，每日最多写入 100 次。
-- 复用 `Config/GENERAL-ZWRT.txt` 中的通用插件和主题。排除 Prism 和中兴专用包，由 [Nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) 管理 [Concord v0.1.1+3](https://github.com/concord-net/concord/releases/tag/v0.1.1%2B3)。构建时校验官方 ARM64 musl 压缩包的 SHA256，仅安装独立核心和许可证，不含可选的 Tailscale 扩展库。
-- 适配脚本修改 Nikki 的依赖、配置检查、启动和版本查询。Mihomo 专用参数和订阅兼容性以 Concord 实际校验结果为准。单独升级原版 Nikki 会覆盖这些适配。
+1. 打开 [Actions → BCM-HG5382A3](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/BCM-HG5382A3.yml)，点击 **Run workflow**，选择 CI 分支 `main`。工作流固定从 [zhoufla/bcm685xx-immortalwrt 的 master 分支](https://github.com/zhoufla/bcm685xx-immortalwrt/tree/master) 拉取固件源码。
+2. **需要固件时保持 `test` 未勾选**。勾选后只验证配置并输出 `HG5382A3.config` 和 `sources.txt`，不会生成镜像。
+3. 构建成功后，打开本次运行页面，在 **Artifacts** 下载 `BCM-HG5382A3-<运行编号>`。博通固件不发布到 Releases。
+
+指定维护者也可以在开启的 [Issue #1](https://github.com/zhoufla/OpenWRT-CI/issues/1) 中新发一条评论，正文只写一条命令。已有博通任务排队或运行时，`/bcm-build` 会跳过重复构建。
+
+| 评论命令 | 作用 |
+|---|---|
+| `/bcm-build` | 在 `main` 分支启动完整构建 |
+| `/bcm-check` | 仅检查工作流是否启用。需要校验固件配置时，请在 Actions 勾选 `test` |
+
+| 完整构建产物 | 用途 |
+|---|---|
+| `*-fiberhome_hg5382a3-initramfs-recovery.itb` | 内存启动的恢复镜像 |
+| `*-fiberhome_hg5382a3-squashfs-sysupgrade.itb` | 持久化系统升级镜像 |
+| `sha256sums` | 解压后在同一目录运行 `sha256sum -c sha256sums` 校验两个镜像 |
+| `*.manifest` | 查看实际打入固件的软件包和版本 |
+| `HG5382A3.config`、`sources.txt` | 查看完整编译配置及固件源码、博通软件源、Nikki 和 Lumen 的提交记录 |
+
+### 单线配置与插件
+
+[机型基础配置](https://github.com/zhoufla/bcm685xx-immortalwrt/blob/master/configs/fiberhome-hg5382a3.config) 经 [HG5382A3 配置脚本](Scripts/BCM-HG5382A3.sh) 合并 [通用软件包选择](Config/GENERAL-ZWRT.txt)。工作流运行 `make defconfig` 后检查目标机型、必选包和排除项。配置检查不覆盖实机启动、光链路注册或代理转发。
+
+| 功能 | HG5382A3 配置 |
+|---|---|
+| 光链路与转发 | Runner 硬件加速、PON 管理、宽带桥接、QoS |
+| 设备监控 | 终端流量统计、芯片与光模块温度、博通 OC 调频、双线程 CoreMark |
+| 网络与存储 | NATMapT、Lumen、WireGuard、ZeroTier、Mini DiskManager、USB 自动挂载 |
+| 界面 | 简体中文、Vantage 主题和仪表盘、Bootstrap 备用主题 |
+| 代理 | [Nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) 管理 [Concord v0.1.1+3](https://github.com/concord-net/concord/releases/tag/v0.1.1%2B3)，排除 Prism 和 Mihomo |
+| 精简项 | 移除 MultiWAN、流量预测程序、通用 CPUFreq、IPTV 插件及播放列表、组播转单播和 IGMP 维持程序。保留基础组播能力 |
+
+**故障记录**由 `bcm685xx-fault-logd` 写入 `/etc/bcm685xx/fault-history.jsonl`。上游默认限制为 256 KiB、100 条记录，每日最多写入 100 次。设置文件为 `/etc/config/bcm685xx_fault_log`。
+
+**单独升级原版 Nikki 会覆盖 Concord 适配。** 构建时验证 Concord 官方 ARM64 musl 压缩包的 SHA256，安装独立核心与许可证，不含可选的 Tailscale 扩展库。[Nikki 适配脚本](.github/scripts/prepare-nikki-concord.sh) 修改依赖、配置检查、启动和版本查询。使用已有订阅时，请先用 Concord 校验配置，尤其是 Mihomo 专用参数。
 
 ## 中兴固件特性
 
@@ -55,7 +88,7 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 
 手动编译时，`PACKAGE` 可追加已有软件包的配置（多项使用 `\n` 分隔）；`TEST` 仅生成、发布配置文件，不编译固件。正常编译请保持 TEST 未勾选。
 
-## 固件下载与默认参数
+## 中兴固件下载与默认参数
 
 在 [Releases](https://github.com/zhoufla/OpenWRT-CI/releases) 中选择相应机型与 WiFi / NoWiFi 版本（以 Release 标签与资产文件名为准），核对设备标识、分区布局与实际源码提交后再使用。通常提供 `squashfs-sysupgrade.bin` 与 `initramfs.itb`；请遵循对应机型的安装说明，切勿跨机型或跨分区布局刷写。
 
@@ -70,11 +103,15 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 
 | 路径 | 用途 |
 |---|---|
+| [BCM-HG5382A3.yml](.github/workflows/BCM-HG5382A3.yml) | 博通手动构建与 Artifacts 上传 |
+| [BCM-TRIGGER.yml](.github/workflows/BCM-TRIGGER.yml) | 博通维护者评论触发入口 |
+| [BCM-HG5382A3.sh](Scripts/BCM-HG5382A3.sh) | HG5382A3 配置合并和校验 |
+| [Concord Makefile](.github/packages/concord/Makefile) | ARM64 musl 核心版本、校验值和安装规则 |
 | `.github/workflows/ZWRT-ALL.yml` | 四组机型配置（ZX279133 / ZX279132 × WiFi / NoWiFi）的编译入口 |
-| `.github/workflows/WRT-CORE.yml` | 通用构建、缓存与发布流程 |
+| `.github/workflows/WRT-CORE.yml` | 中兴构建、缓存与发布流程 |
 | `.github/workflows/ZWRT-TRIGGER.yml` | 维护者触发编译的入口 |
 | `.github/scripts/` | 构建环境准备与报告收集 |
-| `Config/GENERAL-ZWRT.txt` | 各组固件共享的插件及系统配置 |
+| `Config/GENERAL-ZWRT.txt` | 中兴通用配置，博通按需复用其中的软件包选择 |
 | `Config/ZWRT-ZX279133-{WIFI,NOWIFI}.txt` | ZX279133 机型选择及无线差异配置 |
 | `Config/ZWRT-ZX279132-{WIFI,NOWIFI}.txt` | ZX279132 机型选择及无线差异配置 |
 | `Scripts/` | 插件拉取、构建设置及必要适配 |
@@ -83,6 +120,6 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 
 ## 致谢
 
-固件源码来自 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 及各软件包上游项目。编译项目最初源自 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)，现独立维护。
+感谢 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)、[crysister/bcm685xx-immortalwrt](https://github.com/crysister/bcm685xx-immortalwrt)、[博通软件源](https://github.com/crysister/bcm685xx-packages) 及各软件包上游项目。编译项目最初源自 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)，现独立维护。
 
-本仓库按 [MIT License](LICENSE) 发布，保留原作者署名。固件中的 NNP 预编译微码遵循[上游独立许可](https://github.com/fxfall/ZWRT/blob/master/package/firmware/zte/LICENSE.nnp-firmware)，仅供非商业免费分享，保留原始二进制及完整许可声明。
+本仓库按 [MIT License](LICENSE) 发布，保留原作者署名。中兴固件中的 NNP 预编译微码遵循[上游独立许可](https://github.com/fxfall/ZWRT/blob/master/package/firmware/zte/LICENSE.nnp-firmware)，仅供非商业免费分享，保留原始二进制及完整许可声明。
