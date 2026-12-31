@@ -1,5 +1,5 @@
 #
-# coremark-firstrun - 首次启动跑一次 CoreMark
+# coremark-firstrun - 每次刷机或升级固件后首次启动跑一次 CoreMark
 #
 # 纯 files 包，无编译产物。配合 feeds/packages/utils/coremark 使用：
 # 分数写入 /etc/bench.log，LuCI 首页「型号」行会自动追加 CpuMark 分数。
@@ -8,7 +8,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=coremark-firstrun
 PKG_VERSION:=1.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_MAINTAINER:=zhoufla
 PKG_LICENSE:=MIT
 
@@ -19,13 +19,14 @@ include $(INCLUDE_DIR)/package.mk
 define Package/coremark-firstrun
   SECTION:=utils
   CATEGORY:=Utilities
-  TITLE:=Run CoreMark once on first boot
+  TITLE:=Run CoreMark once after each flash/upgrade
   DEPENDS:=+coremark
 endef
 
 define Package/coremark-firstrun/description
- Run CoreMark once on first boot and store the score in /etc/bench.log,
- so LuCI shows "CpuMark : N Scores" next to the device model.
+ Run CoreMark once on first boot after each flash or sysupgrade (including
+ upgrades that keep settings) and store the score in /etc/bench.log, so LuCI
+ shows "CpuMark : N Scores" next to the device model.
 endef
 
 define Build/Compile

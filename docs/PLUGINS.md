@@ -67,7 +67,7 @@
 | 项 | 内容 |
 |---|---|
 | 界面 | `luci-theme-vantage` + `luci-app-vantage` + `luci-i18n-vantage(-theme)-zh-cn`，保留 `luci-theme-bootstrap` 兜底；`design`、`aerowrt`、`argon` 关闭 |
-| 跑分 | `coremark`（O3 + 四线程）+ `coremark-firstrun`（首次启动跑一次，结果显示在首页「型号」后） |
+| 跑分 | `coremark`（O3 + 四线程）+ `coremark-firstrun`（每次刷机/升级固件后首次启动跑一次，结果显示在首页「型号」后） |
 | 关闭 | `luci-app-honk`/`honk`、`luci-app-flowproxy`、`dae`、`luci-app-attendedsysupgrade`、`luci-app-wol`、`luci-app-msd_lite`/`msd_lite`、`luci-app-samba4`/`kmod-fs-ksmbd` |
 | 参数 | `CCACHE=y`、`DEVEL=y`、`TARGET_ROOTFS_INITRAMFS=y`、`TARGET_ROOTFS_INITRAMFS_SEPARATE=y`（同时产出 `squashfs-sysupgrade.bin` 与 `initramfs.itb`） |
 
