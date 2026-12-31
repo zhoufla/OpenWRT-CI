@@ -47,7 +47,8 @@ FIX "natmapt" "$PACKAGE_PATH/luci-app-natmapt" sed -i "s/network/services/g" \
 # ZTE_ONU_COMMON_PACKAGES / 路由默认包，即使 GENERAL-ZWRT.txt 设 =n 也会被 DEVICE_PACKAGES 拉进 rootfs。
 for THEME_MK in target/linux/zte/image/pon-onus.mk target/linux/zte/image/routers.mk; do
 	FIX "theme-design" "$THEME_MK" sed -i \
-		-e 's/ luci-theme-design / /g' -e 's/ luci-theme-design$//' "$THEME_MK"
+		-e '/^[[:space:]]*luci-theme-design[[:space:]]*\\$/d' \
+		-e 's/[[:space:]]\+luci-theme-design\b//g' "$THEME_MK"
 done
 
 # ZWRT 内核 BTTL SEC 已原生注册 /dev/crypto（上游 openssl/Config.in 仅排除了 TARGET_zte_zx279133，
