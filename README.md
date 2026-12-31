@@ -67,8 +67,8 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 
 - 跟进 ZWRT NNP，包含单体 `kmod-nnp` 硬件转发、BTTL SEC 及 PON 管理。
 - 代理：Prism（源码内置，支持 mihomo-zte / sing-box-zte）。
-- 网络：NATMapT、Lumen（DDNS、证书、反代和端口中继）、WireGuard、ZeroTier、IPTV。
-- 设备管理：ZTE SQM、ZTE OC（ZX279132 / ZX279133 均已有驱动支持，具体可用频率以机型及实机情况为准，默认不启用超频）、ZTE OPS 只读诊断（替代旧版 `luci-app-npu`）、CPU 调频、定时重启、CoreMark 首次启动跑分。
+- 网络：NATMapT、Lumen（DDNS、证书、反代和端口中继）、WireGuard、ZeroTier、IPTV、IPv6 Path MTU 探测（`luci-app-zte-ip6-mtu`）。
+- 设备管理：ZTE SQM、ZTE OC（ZX279132 / ZX279133 均已有驱动支持，具体可用频率以机型及实机情况为准，默认不启用超频）、ZTE OPS 只读诊断（替代旧版 `luci-app-npu`）、ZTE Audit NPU 行为审计（`luci-app-zte-audit`）、CPU 调频、定时重启、CoreMark 首次启动跑分。
 - 存储：Mini DiskManager、USB 自动挂载。
 - 界面：Vantage 主题与网络仪表盘、简体中文、Bootstrap 备用主题。
 

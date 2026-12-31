@@ -44,6 +44,7 @@
 | `luci-app-zerotier` | ZeroTier 虚拟局域网（异地组网） |
 | `luci-proto-wireguard` + `wireguard-tools` + `rpcd-mod-wireguard` | WireGuard 协议支持与命令行工具 |
 | `luci-app-zte-pon` / `luci-app-zte-iptv` / `luci-app-zte-sqm` | ZTE 平台专属：PON 状态、IPTV、SQM 限速 |
+| `luci-app-zte-ip6-mtu` | IPv6 Path MTU 探测与调优（ZWRT 上游自带） |
 | `luci-app-zte-oc` | NPU / CCI / NPPT 运行时频率控制（支持 ZX279133 / ZX279132，默认不启用超频） |
 
 > Telegram 提醒用法：LuCI「网络 → natmap → Notify Scripts」中勾选 EnNotify、选择 `Telegram`，
@@ -59,6 +60,7 @@
 | `luci-app-autoreboot` / `luci-app-cpufreq` / `luci-app-uhttpd` / `luci-app-package-manager` | 定时重启、调频、uhttpd 参数、软件包管理 |
 | `luci-app-vlmcsd` + `luci-i18n-vlmcsd-zh-cn` | KMS 激活服务（vlmcsd）的 LuCI 界面，来自 feeds |
 | `luci-app-zte-ops` | ZWRT 上游自带只读诊断页（NNP 加速诊断、客户端流量台账与脱敏诊断包），替代已退役旧版 `luci-app-npu` |
+| `luci-app-zte-audit` | ZX279133 / ZX279132 NPU 硬件卸载行为审计（ZWRT 上游自带） |
 
 ### 界面、跑分与明确的关闭项
 

@@ -127,3 +127,6 @@ CONFIG_COREMARK_NUMBER_OF_THREADS=4
 CONFIG_PACKAGE_coremark-firstrun=y
 #ZWRT NNP 硬件卸载与只读诊断页（上游自带，替代旧版 luci-app-npu）
 CONFIG_PACKAGE_luci-app-zte-ops=y
+#ZWRT IPv6 Path MTU 探测与 NPU 行为审计（上游自带，仅 ZTE 平台）
+CONFIG_PACKAGE_luci-app-zte-ip6-mtu=y
+CONFIG_PACKAGE_luci-app-zte-audit=y
