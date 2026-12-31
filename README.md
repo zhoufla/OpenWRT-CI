@@ -15,9 +15,9 @@
 | CMDC HX5-FM1Pro（Syzygy） | ZX279132 | WiFi / NoWiFi | `cmdc_hx5-fm1pro` |
 | ZTE ZXHN G7615 V1（Syzygy） | ZX279132 | WiFi / NoWiFi | `zte_g7615` |
 
-G7615 指 ZX279132 四核平台的 V1（`zte_g7615`），不包括 G7615A、G7615AV5 或 G7615V2。持久化安装使用对应的 Syzygy 分区布局，详见[上游刷机与引导说明](https://github.com/fxfall/ZWRT/blob/nnp/docs/flashing/ttl-flash-g7615.md)。
+G7615 指 ZX279132 四核平台的 V1（`zte_g7615`），不包括 G7615A、G7615AV5 或 G7615V2。持久化安装使用对应的 Syzygy 分区布局，详见[上游刷机与引导说明](https://github.com/fxfall/ZWRT/blob/master/docs/flashing/ttl-flash-g7615.md)。
 
-NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用上游 `nnp` 分支原生提供的 `cmdc_hx5-fm1pro-nowifi` 与 `zte_g7615-nowifi` 变体（独立无无线 DTS 及无 Wi-Fi 的 `DEVICE_PACKAGES`，保留原设备标识及分区布局，固件文件名自带 `nowifi`）。
+NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用上游 `master` 分支原生提供的 `cmdc_hx5-fm1pro-nowifi` 与 `zte_g7615-nowifi` 变体（独立无无线 DTS 及无 Wi-Fi 的 `DEVICE_PACKAGES`，保留原设备标识及分区布局，固件文件名自带 `nowifi`）。
 
 ## 固件特性
 
@@ -35,7 +35,7 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 | 项目 | 说明 |
 |---|---|
 | 固件源码 | [zhoufla/ZWRT](https://github.com/zhoufla/ZWRT)，跟随 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) |
-| 分支策略 | 默认使用与上游 `fxfall/ZWRT` 同步的 `nnp` 分支 |
+| 分支策略 | 默认使用与上游 `fxfall/ZWRT` 同步的 `master` 分支 |
 | 定时构建 | 每周一北京时间 05:21（UTC 周日 21:21），Auto-Clean 完成后触发 ZWRT-ALL |
 | 手动构建 | [Actions → ZWRT-ALL](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml) → Run workflow，选择 `main` |
 | 固件产物 | 按 `ZX279133-{WIFI,NOWIFI}` 与 `ZX279132-{WIFI,NOWIFI}` 四组分别发布 Release，并附带 `.config`、manifest 和对应机型固件 |
@@ -74,4 +74,4 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 
 固件源码来自 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 及各软件包上游项目。编译项目最初源自 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)，现独立维护。
 
-本仓库按 [MIT License](LICENSE) 发布，保留原作者署名。
+本仓库按 [MIT License](LICENSE) 发布，保留原作者署名。固件中的 NNP 预编译微码遵循[上游独立许可](https://github.com/fxfall/ZWRT/blob/master/package/firmware/zte/LICENSE.nnp-firmware)，仅供非商业免费分享，保留原始二进制及完整许可声明。

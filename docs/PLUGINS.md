@@ -121,7 +121,7 @@ CONFIG_PACKAGE_luci-app-ddns=y
 
 | 工作流 | 平台配置 | 源码 |
 |---|---|---|
-| ZWRT-ALL | ZWRT-ZX279133-WIFI / ZWRT-ZX279133-NOWIFI / ZWRT-ZX279132-WIFI / ZWRT-ZX279132-NOWIFI | `zhoufla/ZWRT` 的 `nnp`（同步上游 `fxfall/ZWRT` 的 `nnp`） |
+| ZWRT-ALL | ZWRT-ZX279133-WIFI / ZWRT-ZX279133-NOWIFI / ZWRT-ZX279132-WIFI / ZWRT-ZX279132-NOWIFI | `zhoufla/ZWRT` 的 `master`（同步上游 `fxfall/ZWRT` 的 `master`） |
 
 `Auto-Clean` 只保留仓库最近 4 个 Release（`releases_keep_latest: 4`，与 ZWRT-ALL 四组配置对齐），并删除相应旧 Tag；并非每个配置分别保留。
 

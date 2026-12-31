@@ -64,7 +64,7 @@ FIX "openssl-devcrypto-kmod" "$OPENSSL_CFG" sed -i 's/!TARGET_zte_zx279133/!TARG
 # Skyworth SK-D847N 已合入上游 ZWRT next（bd2bd9a3），DTS 与机型定义由上游维护，
 # 原 Patches/zte/sk-d847n 临时注入补丁已移除。
 
-# HX5-FM1Pro 板型及 Prism DNS 改动由 ZWRT Fork 的 ci-next 提供。
+# HX5-FM1Pro 板型及 Prism DNS 改动由 ZWRT 上游维护。
 
-# NoWiFi 变体（cmdc_hx5-fm1pro-nowifi / zte_g7615-nowifi）已由上游 ZWRT nnp 分支原生提供，
+# NoWiFi 变体（cmdc_hx5-fm1pro-nowifi / zte_g7615-nowifi）已由上游 ZWRT master 分支原生提供，
 # 原针对 ZWRT-ZX279133-NOWIFI 的 DTS 正则裁剪逻辑已移除。

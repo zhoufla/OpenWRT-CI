@@ -17,7 +17,7 @@
 ## 项目决策（勿随上游漂移）
 
 - **本仓库是独立项目，不是 `VIKINGYFY/OpenWRT-CI` 的 fork，也不再同步上游。** 不要添加 `upstream` 远程、不要整仓 merge 或 cherry-pick 上游提交；需要借鉴某个改动时手抄并按本项目的 WiFi / NoWiFi 配置重新验证。
-- 仅编译 ZWRT-ALL（ZTE ZX279133 / ZX279132 独立双 Subtarget），固件源码为 `zhoufla/ZWRT`（上游 `fxfall/ZWRT`）。默认使用同步上游的 `nnp` 分支。已归档的平台不要在 main 上恢复；历史 IPQ/PONWRT 等平台保存在 `archive/ipq-ponwrt` 分支。
+- 仅编译 ZWRT-ALL（ZTE ZX279133 / ZX279132 独立双 Subtarget），固件源码为 `zhoufla/ZWRT`（上游 `fxfall/ZWRT`）。默认使用同步上游的 `master` 分支。已归档的平台不要在 main 上恢复；历史 IPQ/PONWRT 等平台保存在 `archive/ipq-ponwrt` 分支。
 - WiFi / NoWiFi 机型配置共用 `Config/GENERAL-ZWRT.txt`，由 `WRT_GENERAL_FILE` 指定（必填）。默认代理使用源码树自带的 `luci-app-prism`；未选用的代理包继续显式关闭。
 - **插件来源只用官方 feeds 或项目上游原版**：`Scripts/Packages.sh` 禁止再引入个人聚合仓库（如 `VIKINGYFY/packages`），不要保留「克隆备用」条目。仅保留 vantage、mini-diskmanager、lumen、natmapt/stuntman 所需仓库；磁盘管理使用 4IceG 原版 `luci-app-mini-diskmanager`（整仓克隆，不能用 `pkg` 模式）。`luci-app-upnp`、`luci-app-wol`、`luci-app-vlmcsd`、`miniupnpd`、`sing-box` 使用官方 feeds（仅在所需配置中启用）。临时插件使用 `PACKAGE` 输入追加，不要为此改脚本。
 - 默认主题使用 vantage：`luci-theme-vantage` + `luci-app-vantage`（网络仪表盘）；`Settings.sh` 的主题配套应用行保留（`luci-app-vantage-config` 不存在，defconfig 自动忽略），ZWRT 保留 `luci-theme-bootstrap` 兜底。
