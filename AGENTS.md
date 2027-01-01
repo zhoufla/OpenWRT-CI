@@ -17,12 +17,12 @@
 ## 项目决策（勿随上游漂移）
 
 - **本仓库是独立项目，不是 `VIKINGYFY/OpenWRT-CI` 的 fork，也不再同步上游。** 不要添加 `upstream` 远程、不要整仓 merge 或 cherry-pick 上游提交；需要借鉴某个改动时手抄并按本项目的 WiFi / NoWiFi 配置重新验证。
-- 博通 BCM-HG5382A3 独立手动构建，使用 zhoufla/bcm685xx-immortalwrt 的 master 和 Nikki + Concord，仅上传 Actions Artifacts。中兴仅编译 ZWRT-ALL（ZTE ZX279133 / ZX279132 独立双 Subtarget），固件源码为 `zhoufla/ZWRT`（上游 `fxfall/ZWRT`）。默认使用基于上游 `master` 的 `prism-nameserver-policy` 分支。已归档的平台不要在 main 上恢复；历史 IPQ/PONWRT 等平台保存在 `archive/ipq-ponwrt` 分支。
+- 博通 BCM-HG5382A3 独立手动构建，使用 zhoufla/bcm685xx-immortalwrt 的 master 和 Nikki + Concord，上传 Actions Artifacts，并独立校验、发布 Release（配置检查不发布）。中兴仅编译 ZWRT-ALL（ZTE ZX279133 / ZX279132 独立双 Subtarget），固件源码为 `zhoufla/ZWRT`（上游 `fxfall/ZWRT`）。默认使用基于上游 `master` 的 `prism-nameserver-policy` 分支。已归档的平台不要在 main 上恢复；历史 IPQ/PONWRT 等平台保存在 `archive/ipq-ponwrt` 分支。
 - WiFi / NoWiFi 机型配置共用 `Config/GENERAL-ZWRT.txt`，由 `WRT_GENERAL_FILE` 指定（必填）。默认代理使用源码树自带的 `luci-app-prism`；未选用的代理包继续显式关闭。
 - **插件来源只用官方 feeds 或项目上游原版**：`Scripts/Packages.sh` 禁止再引入个人聚合仓库（如 `VIKINGYFY/packages`），不要保留「克隆备用」条目。仅保留 vantage、mini-diskmanager、lumen、natmapt/stuntman 所需仓库；磁盘管理使用 4IceG 原版 `luci-app-mini-diskmanager`（整仓克隆，不能用 `pkg` 模式）。`luci-app-upnp`、`luci-app-wol`、`luci-app-vlmcsd`、`miniupnpd`、`sing-box` 使用官方 feeds（仅在所需配置中启用）。临时插件使用 `PACKAGE` 输入追加，不要为此改脚本。
 - 默认主题使用 vantage：`luci-theme-vantage` + `luci-app-vantage`（网络仪表盘）；`Settings.sh` 的主题配套应用行保留（`luci-app-vantage-config` 不存在，defconfig 自动忽略），ZWRT 保留 `luci-theme-bootstrap` 兜底。
 - Release 页「源码/分支/提交」必须展示实际 clone 编译的源码（WRT-CORE 从真实 clone 取值，勿改回硬编码）。
-- `Auto-Clean` 保留最近 4 个 Release（`releases_keep_latest: 4`，与 ZWRT-ALL 四组配置对齐，按全部 Release 计数，不是每个配置分别保留 4 个）；`Cache-Clean` 为每月 1 日（UTC 20:00）清理缓存，不要改回每周，否则每次周构建都会是冷编译。
+- `Auto-Clean` 仅清理已发布的匹配平台标签：ZWRT 四组各保留最新 1 个，BCM-HG5382A3 独立保留最新 2 个；不清理其他标签及 BCM 工作流记录；`Cache-Clean` 为每月 1 日（UTC 20:00）清理缓存，不要改回每周，否则每次周构建都会是冷编译。
 - `CustomPackages/` 仅保留 `coremark-firstrun`（随配置启用）与 `luci-app-3proxy`（依赖 feeds 的 `3proxy`，保留目录备用）；旧版 `luci-app-npu`（依赖已退役的 `zte-fnoffload` debugfs）已清理，由上游 `luci-app-zte-ops` 替代。
 - `LICENSE` 里的上游署名（VIKINGYFY）是 MIT 要求，保留；新增文件按需写 `Copyright (C) 2026 zhoufla`。
 

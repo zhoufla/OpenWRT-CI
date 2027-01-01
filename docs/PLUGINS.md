@@ -125,7 +125,7 @@ CONFIG_PACKAGE_luci-app-ddns=y
 |---|---|---|
 | ZWRT-ALL | ZWRT-ZX279133-WIFI / ZWRT-ZX279133-NOWIFI / ZWRT-ZX279132-WIFI / ZWRT-ZX279132-NOWIFI | `zhoufla/ZWRT` 的 `prism-nameserver-policy`（基于上游 `fxfall/ZWRT` 的 `master`） |
 
-`Auto-Clean` 只保留仓库最近 4 个 Release（`releases_keep_latest: 4`，与 ZWRT-ALL 四组配置对齐），并删除相应旧 Tag；并非每个配置分别保留。
+`Auto-Clean` 按 ZWRT 四组各保留最新一个 Release、BCM-HG5382A3 独立保留最新两个 Release，并删除相应旧 Tag；其他 Release 和 BCM 工作流记录不受影响。博通独立构建成功后同时上传 Artifacts 与发布 Release。
 
 `Cache-Clean` 每月 1 日 UTC 20:00（北京时间 2 日 4 点）清理全部构建缓存，频率低于周构建，
 使周编译能复用上次的 ccache；配合 `WRT-CORE` 的 `cache-rollover` 分代清理控制缓存体积。

@@ -4,7 +4,7 @@
 
 | 平台 | 编译入口 | 触发方式 | 固件下载 |
 |---|---|---|---|
-| 博通 · 烽火 HG5382A3 | [BCM-HG5382A3](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/BCM-HG5382A3.yml) | Actions 手动运行或维护者评论 | 打开一次成功的完整构建，在 **Artifacts** 下载 |
+| 博通 · 烽火 HG5382A3 | [BCM-HG5382A3](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/BCM-HG5382A3.yml) | Actions 手动运行或维护者评论 | [Releases](https://github.com/zhoufla/OpenWRT-CI/releases)（`BCM-HG5382A3-` 标签） |
 | 中兴 · ZX279133 / ZX279132 | [ZWRT-ALL](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml) | 每周定时或手动 | [Releases](https://github.com/zhoufla/OpenWRT-CI/releases) |
 
 ## 支持机型
@@ -29,13 +29,14 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 
 1. 打开 [Actions → BCM-HG5382A3](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/BCM-HG5382A3.yml)，点击 **Run workflow**，选择 CI 分支 `main`。工作流固定从 [zhoufla/bcm685xx-immortalwrt 的 master 分支](https://github.com/zhoufla/bcm685xx-immortalwrt/tree/master) 拉取固件源码。
 2. **需要固件时保持 `test` 未勾选**。勾选后只验证配置并输出 `HG5382A3.config` 和 `sources.txt`，不会生成镜像。
-3. 构建成功后，打开本次运行页面，在 **Artifacts** 下载 `BCM-HG5382A3-<运行编号>`。博通固件不发布到 Releases。
+3. 完整构建成功后自动校验镜像，在 [Releases](https://github.com/zhoufla/OpenWRT-CI/releases) 发布 `BCM-HG5382A3-<源码短 SHA>-<Feed 短 SHA>-run<构建编号>`，同时保留 **Artifacts** ZIP。可填写 `publish_run_id` 补发此前成功的完整构建（不重编，`test` 保持不勾选）。仅配置检查不会发布 Release。
 
 指定维护者也可以在开启的 [Issue #1](https://github.com/zhoufla/OpenWRT-CI/issues/1) 中新发一条评论，正文只写一条命令。已有博通任务排队或运行时，`/bcm-build` 会跳过重复构建。
 
 | 评论命令 | 作用 |
 |---|---|
-| `/bcm-build` | 在 `main` 分支启动完整构建 |
+| `/bcm-build` | 在 `main` 分支启动完整构建并发布 |
+| `/bcm-publish <运行编号>` | 补发本仓库成功的完整博通构建，不重新编译 |
 | `/bcm-check` | 仅检查工作流是否启用。需要校验固件配置时，请在 Actions 勾选 `test` |
 
 | 完整构建产物 | 用途 |
@@ -84,7 +85,7 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 | 手动构建 | [Actions → ZWRT-ALL](https://github.com/zhoufla/OpenWRT-CI/actions/workflows/ZWRT-ALL.yml) → Run workflow，选择 `main` |
 | 固件产物 | 按 `ZX279133-{WIFI,NOWIFI}` 与 `ZX279132-{WIFI,NOWIFI}` 四组分别发布 Release，并附带 `.config`、manifest 和对应机型固件 |
 | 缓存 | 构建缓存分代维护；每月 2 日北京时间 04:00 清理缓存 |
-| Release 保留 | 仓库最近 4 个 Release |
+| Release 保留 | 中兴四组各保留最新 1 个 Release；博通独立保留最新 2 个 Release（每周清理） |
 
 手动编译时，`PACKAGE` 可追加已有软件包的配置（多项使用 `\n` 分隔）；`TEST` 仅生成、发布配置文件，不编译固件。正常编译请保持 TEST 未勾选。
 
@@ -103,7 +104,7 @@ NoWiFi 版移除无线及 Mesh 软件包；HX5-FM1Pro 与 G7615 V1 直接选用�
 
 | 路径 | 用途 |
 |---|---|
-| [BCM-HG5382A3.yml](.github/workflows/BCM-HG5382A3.yml) | 博通手动构建与 Artifacts 上传 |
+| [BCM-HG5382A3.yml](.github/workflows/BCM-HG5382A3.yml) | 博通独立构建、Artifacts 上传及 Release 发布 |
 | [BCM-TRIGGER.yml](.github/workflows/BCM-TRIGGER.yml) | 博通维护者评论触发入口 |
 | [BCM-HG5382A3.sh](Scripts/BCM-HG5382A3.sh) | HG5382A3 配置合并和校验 |
 | [Concord Makefile](.github/packages/concord/Makefile) | ARM64 musl 核心版本、校验值和安装规则 |

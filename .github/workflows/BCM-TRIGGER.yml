@@ -20,7 +20,7 @@ jobs:
       && github.event.sender.id == 26113666
       && github.actor_id == '26113666'
       && github.run_attempt == 1
-      && (github.event.comment.body == '/bcm-build' || github.event.comment.body == '/bcm-check')
+      && (github.event.comment.body == '/bcm-build' || github.event.comment.body == '/bcm-check' || startsWith(github.event.comment.body, '/bcm-publish '))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           state=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW" --jq '.state')
           test "$state" = active
-      - name: Start the existing HG5382A3 artifact build
+      - name: Start the existing HG5382A3 build and release workflow
         if: github.event.comment.body == '/bcm-build'
         shell: bash
         run: |
@@ -50,3 +50,16 @@ jobs:
             exit 1
           fi
           gh workflow run "$WORKFLOW" --repo "$REPO" --ref main
+
+      - name: Publish a previously successful HG5382A3 build
+        if: startsWith(github.event.comment.body, '/bcm-publish ')
+        env:
+          COMMAND: ${{ github.event.comment.body }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$COMMAND" =~ ^/bcm-publish\ ([0-9]+)$ ]]
+          run_id="${BASH_REMATCH[1]}"
+          active=$(gh run list --repo "$REPO" --workflow "$WORKFLOW" --limit 30 --json status --jq '[.[] | select(.status != "completed")] | length')
+          [[ "$active" == 0 ]]
+          gh workflow run "$WORKFLOW" --repo "$REPO" --ref main -f "publish_run_id=$run_id"
