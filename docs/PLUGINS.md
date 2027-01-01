@@ -123,7 +123,7 @@ CONFIG_PACKAGE_luci-app-ddns=y
 
 | 工作流 | 平台配置 | 源码 |
 |---|---|---|
-| ZWRT-ALL | ZWRT-ZX279133-WIFI / ZWRT-ZX279133-NOWIFI / ZWRT-ZX279132-WIFI / ZWRT-ZX279132-NOWIFI | `zhoufla/ZWRT` 的 `prism-nameserver-policy`（基于上游 `fxfall/ZWRT` 的 `master`） |
+| ZWRT-ALL | ZWRT-ZX279133-WIFI / ZWRT-ZX279133-NOWIFI / ZWRT-ZX279132-WIFI / ZWRT-ZX279132-NOWIFI | `zhoufla/ZWRT` 的 `master`（跟随上游 `fxfall/ZWRT` 的 `master`） |
 
 `Auto-Clean` 按 ZWRT 四组各保留最新一个 Release、BCM-HG5382A3 独立保留最新两个 Release，并删除相应旧 Tag；其他 Release 和 BCM 工作流记录不受影响。博通独立构建成功后同时上传 Artifacts 与发布 Release。
 
