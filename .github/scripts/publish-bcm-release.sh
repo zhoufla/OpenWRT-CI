@@ -65,7 +65,7 @@ cat > "$work/notes.md" <<EOF
 
 - 源码：[zhoufla/bcm685xx-immortalwrt@$source_sha](https://github.com/zhoufla/bcm685xx-immortalwrt/tree/$source_sha)
 - 博通软件源：[crysister/bcm685xx-packages@$feed_sha](https://github.com/crysister/bcm685xx-packages/tree/$feed_sha)
-- CI：[OpenWRT-CI@$ci_sha](https://github.com/$repo/tree/$ci_sha)
+- 原始构建 CI：[OpenWRT-CI@$ci_sha](https://github.com/$repo/tree/$ci_sha)
 - [原始 Actions 构建](https://github.com/$repo/actions/runs/$run_id)
 
 包含 recovery/sysupgrade ITB、SHA256 校验、实际 manifest、配置和源码记录。
@@ -73,8 +73,11 @@ cat > "$work/notes.md" <<EOF
 首次安装/迁移请参照上游文档，先备份原厂全量分区。
 EOF
 
+# Use the current default branch for the release tag: GITHUB_TOKEN cannot
+# create a tag at older CI commits with different workflow files. Provenance
+# of the original build is kept in the release notes and sources.txt.
 # Draft first so incomplete uploads are not visible to downloaders.
-gh release create "$tag" --repo "$repo" --target "$ci_sha" \
+gh release create "$tag" --repo "$repo" --target main \
   --title "BCM HG5382A3 ${source_sha:0:7} / ${feed_sha:0:7}" \
   --notes-file "$work/notes.md" --draft --latest=false -- ./*
 gh release edit "$tag" --repo "$repo" --draft=false --latest=false
