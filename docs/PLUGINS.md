@@ -39,6 +39,7 @@
 | 插件 | 作用 |
 |---|---|
 | `luci-app-natmapt` | 内网穿透/端口映射，解决无公网 IP 下的全锥形 NAT（源码取自 zhoufla 的 muink 分支） |
+| `luci-app-upnp` + `luci-i18n-upnp-zh-cn` + `miniupnpd-nftables` | UPnP IGD / PCP / NAT-PMP 自动端口映射（nftables 变体，来自官方 feeds） |
 | `natmapt-notify-script-telegram` | natmapt 端口更新后的 Telegram 提醒脚本，装到 `/etc/natmap/notify/Telegram`，在 LuCI「natmap → Notify Scripts」中选择使用 |
 | `luci-app-lumen` | 纯 C 轻量边缘网关（源自 fxfall/ZWRT）：DDNS（22 家服务商 + Callback）、RFC 8555 ACME v2 证书自动续期、OpenSSL SNI/HTTP/HTTPS/WebSocket 反向代理（IP/CIDR 黑白名单）、LAN IPv4 → 公网 IPv6 端口中继（epoll + splice 零拷贝 TCP 与有状态 UDP）、fw4 nftables DNAT/DNAT66（保持 flowtable 卸载） |
 | `luci-app-zerotier` | ZeroTier 虚拟局域网（异地组网） |
