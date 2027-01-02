@@ -1,0 +1,4 @@
+{
+	"config": "wg_watchdog",
+	"init": "wg-watchdog"
+}

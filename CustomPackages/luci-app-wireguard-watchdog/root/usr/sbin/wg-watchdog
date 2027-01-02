@@ -1,0 +1,638 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 zhoufla
+#
+# Enhanced WireGuard Watchdog (pure POSIX sh, BusyBox compatible).
+# Uses explicit per-peer monitoring & resolution method (empty = standard DDNS,
+# ip4p, srv, txt, https).
+
+LOCK_DIR="${WG_WATCHDOG_LOCK_DIR:-/var/lock/wg-watchdog.lock}"
+STATE_FILE="${WG_WATCHDOG_STATE_FILE:-/var/run/wg-watchdog.state}"
+CRON_FILE="${WG_WATCHDOG_CRON_FILE:-/etc/crontabs/root}"
+SELF_BIN="/usr/sbin/wg-watchdog"
+
+is_hex_group() {
+	case "$1" in
+		''|*[!0-9a-f]*) return 1 ;;
+	esac
+	[ "${#1}" -ge 1 ] && [ "${#1}" -le 4 ]
+}
+
+is_valid_port() {
+	case "$1" in
+		''|*[!0-9]*) return 1 ;;
+	esac
+	[ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+}
+
+is_ipv4() {
+	local val="$1" o1 o2 o3 o4
+	case "$val" in
+		''|*[!0-9.]*|.*|*.|*..*) return 1 ;;
+	esac
+	local old_ifs="$IFS"
+	IFS='.'
+	set -f
+	set -- $val
+	set +f
+	IFS="$old_ifs"
+	[ "$#" -eq 4 ] || return 1
+	o1="$1"; o2="$2"; o3="$3"; o4="$4"
+	[ "$o1" -ge 0 ] && [ "$o1" -le 255 ] &&
+	[ "$o2" -ge 0 ] && [ "$o2" -le 255 ] &&
+	[ "$o3" -ge 0 ] && [ "$o3" -le 255 ] &&
+	[ "$o4" -ge 0 ] && [ "$o4" -le 255 ]
+}
+
+is_ip_literal() {
+	local val="$1"
+	case "$val" in
+		*:*) return 0 ;;
+	esac
+	is_ipv4 "$val"
+}
+
+# 1. Strict IP4P (2001::/80) decoder.
+parse_ip4p_value() {
+	local raw addr p_hex hi_hex lo_hex p hi lo a b c d
+	local g1 g2 g3 g4 g5 g6 g7 g8
+
+	raw="$(printf '%s' "$1" | tr 'A-F' 'a-f' | tr -d ' \t\r\n[]')"
+	raw="${raw%%\%*}"
+	raw="${raw%.}"
+	[ -n "$raw" ] || return 1
+
+	case "$raw" in
+		*::*::*)
+			return 1
+			;;
+		2001::*)
+			addr="${raw#2001::}"
+			local old_ifs="$IFS"
+			IFS=':'
+			set -f
+			set -- $addr
+			set +f
+			IFS="$old_ifs"
+			[ "$#" -eq 3 ] || return 1
+			p_hex="$1"; hi_hex="$2"; lo_hex="$3"
+			;;
+		2001:*)
+			case "$raw" in
+				*::*) return 1 ;;
+			esac
+			local old_ifs="$IFS"
+			IFS=':'
+			set -f
+			set -- $raw
+			set +f
+			IFS="$old_ifs"
+			[ "$#" -eq 8 ] || return 1
+			g1="$1"; g2="$2"; g3="$3"; g4="$4"; g5="$5"; g6="$6"; g7="$7"; g8="$8"
+			is_hex_group "$g1" && is_hex_group "$g2" && is_hex_group "$g3" && is_hex_group "$g4" && is_hex_group "$g5" || return 1
+			[ "$((0x$g1))" -eq "$((0x2001))" ] || return 1
+			[ "$((0x$g2))" -eq 0 ] || return 1
+			[ "$((0x$g3))" -eq 0 ] || return 1
+			[ "$((0x$g4))" -eq 0 ] || return 1
+			[ "$((0x$g5))" -eq 0 ] || return 1
+			p_hex="$g6"; hi_hex="$g7"; lo_hex="$g8"
+			;;
+		*)
+			return 1
+			;;
+	esac
+
+	is_hex_group "$p_hex" && is_hex_group "$hi_hex" && is_hex_group "$lo_hex" || return 1
+
+	p=$((0x$p_hex))
+	hi=$((0x$hi_hex))
+	lo=$((0x$lo_hex))
+
+	is_valid_port "$p" || return 1
+	a=$((hi >> 8))
+	b=$((hi & 255))
+	c=$((lo >> 8))
+	d=$((lo & 255))
+	[ "$a" -ge 1 ] && [ "$a" -le 255 ] || return 1
+
+	printf '%d.%d.%d.%d:%d\n' "$a" "$b" "$c" "$d" "$p"
+}
+
+# 2. SRV parser: "<prio> <weight> <port> <target>"
+parse_srv_value() {
+	local line="$1" port target
+	line="$(printf '%s' "$line" | sed -E 's/^[[:space:]]*.*service[[:space:]]*=[[:space:]]*//; s/^[[:space:]]+//; s/[[:space:]]+$//')"
+	[ -n "$line" ] || return 1
+
+	set -- $line
+	[ "$#" -ge 4 ] || return 1
+	port="$3"
+	target="${4%.}"
+
+	is_valid_port "$port" || return 1
+	[ -n "$target" ] && [ "$target" != "." ] || return 1
+
+	printf '%s:%s\n' "$target" "$port"
+}
+
+# 3. TXT parser: "<ipv4>:<port>", "[<ipv6>]:<port>", "port=<port>", "<port>"
+parse_txt_value() {
+	local raw="$1" host="$2" cleaned ip port ipv6 v4pair
+	cleaned="$(printf '%s' "$raw" | sed -E '
+		s/^[[:space:]]*.*text[[:space:]]*=[[:space:]]*//;
+		s/"[[:space:]]+"//g;
+		s/^"//; s/"$//;
+		s/^natmaptmgmt=[^;[:space:]]*;?[[:space:]]*//;
+		s/^[[:space:]]+//; s/[[:space:]]+$//
+	')"
+	[ -n "$cleaned" ] || return 1
+
+	if printf '%s\n' "$cleaned" | grep -qE '\[[0-9A-Fa-f:]+\]:[0-9]{1,5}'; then
+		ipv6="$(printf '%s\n' "$cleaned" | sed -nE 's/.*(\[[0-9A-Fa-f:]+\]):([0-9]{1,5}).*/\1/p' | head -n1)"
+		port="$(printf '%s\n' "$cleaned" | sed -nE 's/.*\[[0-9A-Fa-f:]+\]:([0-9]{1,5}).*/\1/p' | head -n1)"
+		if [ -n "$ipv6" ] && is_valid_port "$port"; then
+			printf '%s:%s\n' "$ipv6" "$port"
+			return 0
+		fi
+	fi
+
+	v4pair="$(printf '%s\n' "$cleaned" | grep -oE '[0-9]{1,3}(\.[0-9]{1,3}){3}:[0-9]{1,5}' | head -n1)"
+	if [ -n "$v4pair" ]; then
+		ip="${v4pair%:*}"
+		port="${v4pair#*:}"
+		if is_ipv4 "$ip" && is_valid_port "$port"; then
+			printf '%s:%s\n' "$ip" "$port"
+			return 0
+		fi
+	fi
+
+	port="$(printf '%s\n' "$cleaned" | sed -nE 's/.*\bport=([0-9]{1,5})\b.*/\1/p' | head -n1)"
+	if is_valid_port "$port"; then
+		ip="$(printf '%s\n' "$cleaned" | sed -nE 's/.*\bip=([0-9]{1,3}(\.[0-9]{1,3}){3})\b.*/\1/p' | head -n1)"
+		if is_ipv4 "$ip"; then
+			printf '%s:%s\n' "$ip" "$port"
+			return 0
+		elif [ -n "$host" ]; then
+			printf '%s:%s\n' "$host" "$port"
+			return 0
+		fi
+	fi
+
+	if is_valid_port "$cleaned" && [ -n "$host" ]; then
+		printf '%s:%s\n' "$host" "$cleaned"
+		return 0
+	fi
+
+	return 1
+}
+
+# 4. HTTPS/SVCB (Type 65) parser: "<prio> <target> <svcparams...>"
+parse_https_value() {
+	local raw="$1" host="$2" target port hint ep_host
+	raw="$(printf '%s' "$raw" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+	[ -n "$raw" ] || return 1
+
+	set -- $raw
+	[ "$#" -ge 3 ] || return 1
+	target="${2%.}"
+	shift 2
+
+	port="$(printf '%s\n' "$*" | sed -nE 's/.*\bport="?([0-9]{1,5})"?\b.*/\1/p' | head -n1)"
+	is_valid_port "$port" || return 1
+
+	hint="$(printf '%s\n' "$*" | sed -nE 's/.*\bipv4hint="?([0-9]{1,3}(\.[0-9]{1,3}){3})"?([,[:space:]]|$).*/\1/p' | head -n1)"
+	if is_ipv4 "$hint"; then
+		ep_host="$hint"
+	elif [ -n "$target" ] && [ "$target" != "." ]; then
+		ep_host="$target"
+	elif [ -n "$host" ]; then
+		ep_host="$host"
+	else
+		return 1
+	fi
+
+	printf '%s:%s\n' "$ep_host" "$port"
+}
+
+run_nslookup() {
+	local qtype="$1" qname="$2" dns="$3"
+	if [ -n "$dns" ]; then
+		nslookup -type="$qtype" "$qname" "$dns" 2>/dev/null || true
+	else
+		nslookup -type="$qtype" "$qname" 2>/dev/null || true
+	fi
+}
+
+query_ip4p_from_dns() {
+	local host="$1" dns="$2" out addr decoded
+	out="$(run_nslookup AAAA "$host" "$dns")"
+	[ -n "$out" ] || return 1
+
+	for addr in $(printf '%s\n' "$out" | awk '
+		/^Name:/ { in_ans=1; next }
+		in_ans && /Address/ {
+			for (i=1; i<=NF; i++) {
+				if ($i ~ /:/ && $i !~ /^Address/) {
+					print $i
+				}
+			}
+		}
+	'); do
+		if decoded="$(parse_ip4p_value "$addr")"; then
+			printf '%s\n' "$decoded"
+			return 0
+		fi
+	done
+	return 1
+}
+
+query_srv_from_dns() {
+	local host="$1" dns="$2" qname out line decoded
+	case "$host" in
+		_*) qname="$host" ;;
+		*) qname="_${SRV_SERVICE}._udp.${host}" ;;
+	esac
+	out="$(run_nslookup SRV "$qname" "$dns")"
+	[ -n "$out" ] || return 1
+
+	printf '%s\n' "$out" | grep -i 'service[[:space:]]*=' | while IFS= read -r line; do
+		if decoded="$(parse_srv_value "$line")"; then
+			printf '%s\n' "$decoded"
+			exit 0
+		fi
+	done | head -n1 | grep .
+}
+
+query_txt_from_dns() {
+	local host="$1" dns="$2" out line decoded
+	out="$(run_nslookup TXT "$host" "$dns")"
+	[ -n "$out" ] || return 1
+
+	printf '%s\n' "$out" | grep -i 'text[[:space:]]*=' | while IFS= read -r line; do
+		if decoded="$(parse_txt_value "$line" "$host")"; then
+			printf '%s\n' "$decoded"
+			exit 0
+		fi
+	done | head -n1 | grep .
+}
+
+query_https_record() {
+	local host="$1" url line decoded json sep
+	if command -v dig >/dev/null 2>&1; then
+		line="$(dig +short +time=3 +tries=1 HTTPS "$host" 2>/dev/null || true)"
+		if [ -n "$line" ]; then
+			printf '%s\n' "$line" | while IFS= read -r l; do
+				if decoded="$(parse_https_value "$l" "$host")"; then
+					printf '%s\n' "$decoded"
+					exit 0
+				fi
+			done | head -n1 | grep . && return 0
+		fi
+	fi
+
+	[ -n "$DOH_URL" ] || return 1
+	case "$DOH_URL" in
+		*\?*) sep="&" ;;
+		*) sep="?" ;;
+	esac
+	url="${DOH_URL}${sep}name=${host}&type=65"
+
+	if command -v uclient-fetch >/dev/null 2>&1; then
+		json="$(uclient-fetch -qO- -T 4 -H 'accept: application/dns-json' "$url" 2>/dev/null || true)"
+	elif command -v curl >/dev/null 2>&1; then
+		json="$(curl -fsSL --max-time 4 -H 'accept: application/dns-json' "$url" 2>/dev/null || true)"
+	else
+		return 1
+	fi
+	[ -n "$json" ] || return 1
+
+	jsonfilter -s "$json" -e '@.Answer[@.type=65].data' 2>/dev/null | while IFS= read -r l; do
+		if decoded="$(parse_https_value "$l" "$host")"; then
+			printf '%s\n' "$decoded"
+			exit 0
+		fi
+	done | head -n1 | grep .
+}
+
+resolve_with_dns_list() {
+	local fn="$1" host="$2" dns res
+	if [ -z "$DNS_SERVERS" ]; then
+		"$fn" "$host" ""
+		return $?
+	fi
+	for dns in $DNS_SERVERS; do
+		if res="$("$fn" "$host" "$dns")"; then
+			printf '%s\n' "$res"
+			return 0
+		fi
+	done
+	return 1
+}
+
+acquire_lock() {
+	local old_pid
+	mkdir -p "$(dirname "$LOCK_DIR")"
+	if mkdir "$LOCK_DIR" 2>/dev/null; then
+		printf '%s\n' "$$" > "$LOCK_DIR/pid"
+		trap 'rm -rf "$LOCK_DIR"' EXIT INT TERM HUP
+		return 0
+	fi
+	if [ -f "$LOCK_DIR/pid" ]; then
+		old_pid="$(cat "$LOCK_DIR/pid" 2>/dev/null)"
+		if [ -n "$old_pid" ] && ! kill -0 "$old_pid" 2>/dev/null; then
+			rm -rf "$LOCK_DIR"
+			if mkdir "$LOCK_DIR" 2>/dev/null; then
+				printf '%s\n' "$$" > "$LOCK_DIR/pid"
+				trap 'rm -rf "$LOCK_DIR"' EXIT INT TERM HUP
+				return 0
+			fi
+		fi
+	fi
+	return 1
+}
+
+reload_cron_if_needed() {
+	if [ -z "$WG_WATCHDOG_CRON_FILE" ] && [ -x /etc/init.d/cron ]; then
+		/etc/init.d/cron reload >/dev/null 2>&1 || /etc/init.d/cron restart >/dev/null 2>&1 || true
+	fi
+}
+
+setup_cron() {
+	local enabled interval line changed=0 tmp
+	if [ -z "$WG_WATCHDOG_SKIP_UCI" ]; then
+		. /lib/functions.sh
+		config_load wg_watchdog
+		config_get_bool enabled config enabled 1
+		config_get interval config interval 1
+	else
+		enabled="${MOCK_ENABLED:-1}"
+		interval="${MOCK_INTERVAL:-1}"
+	fi
+
+	case "$interval" in
+		''|*[!0-9]*) interval=1 ;;
+	esac
+	[ "$interval" -lt 1 ] && interval=1
+	[ "$interval" -gt 59 ] && interval=59
+
+	mkdir -p "$(dirname "$CRON_FILE")"
+	touch "$CRON_FILE"
+	tmp="${CRON_FILE}.tmp.$$"
+
+	grep -vF "$SELF_BIN" "$CRON_FILE" > "$tmp" || true
+	if ! cmp -s "$CRON_FILE" "$tmp"; then
+		changed=1
+	fi
+
+	if [ "$enabled" -eq 1 ]; then
+		if [ "$interval" -eq 1 ]; then
+			line="* * * * * $SELF_BIN sync >/dev/null 2>&1"
+		else
+			line="*/$interval * * * * $SELF_BIN sync >/dev/null 2>&1"
+		fi
+		printf '%s\n' "$line" >> "$tmp"
+		changed=1
+	fi
+
+	if [ "$changed" -eq 1 ]; then
+		mv -f "$tmp" "$CRON_FILE"
+		reload_cron_if_needed
+	else
+		rm -f "$tmp"
+	fi
+}
+
+remove_cron() {
+	local tmp
+	[ -f "$CRON_FILE" ] || return 0
+	tmp="${CRON_FILE}.tmp.$$"
+
+	grep -vF "$SELF_BIN" "$CRON_FILE" > "$tmp" || true
+	if ! cmp -s "$CRON_FILE" "$tmp"; then
+		mv -f "$tmp" "$CRON_FILE"
+		reload_cron_if_needed
+	else
+		rm -f "$tmp"
+	fi
+}
+
+add_dns_server() {
+	local val="$1"
+	[ -n "$val" ] || return 0
+	if [ -z "$DNS_SERVERS" ]; then
+		DNS_SERVERS="$val"
+	else
+		DNS_SERVERS="$DNS_SERVERS $val"
+	fi
+}
+
+collect_enabled_peer() {
+	local cfg="$1" en iface pubkey method
+	config_get_bool en "$cfg" enabled 0
+	[ "$en" -eq 1 ] || return 0
+	config_get iface "$cfg" iface ""
+	config_get pubkey "$cfg" public_key ""
+	config_get method "$cfg" method ""
+	[ -n "$iface" ] && [ -n "$pubkey" ] || return 0
+	printf '%s|%s|%s\n' "$iface" "$pubkey" "$method" >> "$PEERS_TMP"
+}
+
+is_iface_up() {
+	local target="$1" item
+	for item in $WG_IFACES; do
+		[ "$item" = "$target" ] && return 0
+	done
+	return 1
+}
+
+find_network_peer() {
+	local cfg="$1"
+	local pk dis
+	config_get_bool dis "$cfg" disabled 0
+	[ "$dis" -eq 1 ] && return 0
+	config_get pk "$cfg" public_key ""
+	[ "$pk" = "$TARGET_PUBKEY" ] || return 0
+	FOUND_PEER=1
+	config_get TARGET_HOST "$cfg" endpoint_host ""
+	config_get TARGET_PORT "$cfg" endpoint_port ""
+	config_get TARGET_DESC "$cfg" description ""
+}
+
+sync_single_peer() {
+	local iface="$1" pubkey="$2" method="$3"
+	local label cur_ep last_hs age new_ep status method_label
+
+	method_label="${method:-ddns}"
+
+	if ! is_iface_up "$iface"; then
+		label="$(printf '%.10s...' "$pubkey")"
+		printf '%s|%s|%s|-|-|-|%s|iface_down\n' "$iface" "$pubkey" "$label" "$method_label" >> "$STATE_TMP"
+		return 0
+	fi
+
+	FOUND_PEER=0
+	TARGET_PUBKEY="$pubkey"
+	TARGET_HOST=""
+	TARGET_PORT=""
+	TARGET_DESC=""
+	config_foreach find_network_peer "wireguard_${iface}"
+
+	[ "$FOUND_PEER" -eq 1 ] || return 0
+	[ -n "$TARGET_HOST" ] || return 0
+	is_ip_literal "$TARGET_HOST" && return 0
+
+	label="$TARGET_DESC"
+	[ -n "$label" ] || label="$(printf '%.10s...' "$pubkey")"
+	label="$(printf '%s' "$label" | tr '|\r\n' '   ')"
+
+	cur_ep="$(wg show "$iface" endpoints 2>/dev/null | awk -v k="$pubkey" '$1==k {print $2}')"
+	[ "$cur_ep" = "(none)" ] && cur_ep=""
+	last_hs="$(wg show "$iface" latest-handshakes 2>/dev/null | awk -v k="$pubkey" '$1==k {print $2}')"
+	case "$last_hs" in
+		''|*[!0-9]*) last_hs=0 ;;
+	esac
+	age=$((NOW - last_hs))
+
+	# Match built-in wireguard_watchdog: only query when handshake timed out or not yet established
+	if [ "$DO_FORCE" -ne 1 ] && [ "$FORCE_QUERY" -ne 1 ] && [ -n "$cur_ep" ] && [ "$last_hs" -gt 0 ] && [ "$age" -lt "$HANDSHAKE_TIMEOUT" ]; then
+		printf '%s|%s|%s|%s|%s|-|%s|healthy\n' "$iface" "$pubkey" "$label" "$TARGET_HOST" "${cur_ep:--}" "$method_label" >> "$STATE_TMP"
+		return 0
+	fi
+
+	new_ep=""
+	case "$method_label" in
+		ddns)
+			if is_valid_port "$TARGET_PORT"; then
+				new_ep="${TARGET_HOST}:${TARGET_PORT}"
+			fi
+			;;
+		ip4p)
+			new_ep="$(resolve_with_dns_list query_ip4p_from_dns "$TARGET_HOST" || true)"
+			;;
+		srv)
+			new_ep="$(resolve_with_dns_list query_srv_from_dns "$TARGET_HOST" || true)"
+			;;
+		txt)
+			new_ep="$(resolve_with_dns_list query_txt_from_dns "$TARGET_HOST" || true)"
+			;;
+		https)
+			new_ep="$(query_https_record "$TARGET_HOST" || true)"
+			;;
+		*)
+			printf '%s|%s|%s|%s|%s|-|%s|unresolved\n' "$iface" "$pubkey" "$label" "$TARGET_HOST" "${cur_ep:--}" "$method_label" >> "$STATE_TMP"
+			return 0
+			;;
+	esac
+
+	if [ -z "$new_ep" ]; then
+		printf '%s|%s|%s|%s|%s|-|%s|unresolved\n' "$iface" "$pubkey" "$label" "$TARGET_HOST" "${cur_ep:--}" "$method_label" >> "$STATE_TMP"
+		return 0
+	fi
+
+	if [ "$method_label" = "ddns" ]; then
+		if wg set "$iface" peer "$pubkey" endpoint "$new_ep" 2>/dev/null; then
+			logger -t wg-watchdog "Re-resolved $iface ($label) via ddns: $new_ep (hs_age=${age}s)"
+			status="refreshed"
+		else
+			logger -t wg-watchdog "Failed ddns re-resolve for $iface ($label): $new_ep"
+			status="error"
+		fi
+	elif [ "$new_ep" != "$cur_ep" ] || [ "$last_hs" -eq 0 ] || [ "$age" -ge "$HANDSHAKE_TIMEOUT" ]; then
+		if wg set "$iface" peer "$pubkey" endpoint "$new_ep" 2>/dev/null; then
+			if [ "$new_ep" != "$cur_ep" ]; then
+				logger -t wg-watchdog "Updated $iface ($label) via $method_label: ${cur_ep:-none} -> $new_ep (hs_age=${age}s)"
+				status="updated"
+			else
+				logger -t wg-watchdog "Refreshed $iface ($label) via $method_label: $new_ep (hs_age=${age}s)"
+				status="refreshed"
+			fi
+			cur_ep="$new_ep"
+		else
+			logger -t wg-watchdog "Failed to set endpoint for $iface ($label) via $method_label: $new_ep"
+			status="error"
+		fi
+	else
+		status="unchanged"
+	fi
+
+	printf '%s|%s|%s|%s|%s|%s|%s|%s\n' "$iface" "$pubkey" "$label" "$TARGET_HOST" "${cur_ep:--}" "$new_ep" "$method_label" "$status" >> "$STATE_TMP"
+}
+
+do_sync() {
+	local force_arg="$1" enabled iface pubkey method
+
+	DO_FORCE=0
+	[ "$force_arg" = "--force" ] && DO_FORCE=1
+
+	acquire_lock || exit 0
+
+	. /lib/functions.sh
+	config_load wg_watchdog
+	config_get_bool enabled config enabled 1
+	if [ "$enabled" -ne 1 ] && [ "$DO_FORCE" -ne 1 ]; then
+		exit 0
+	fi
+
+	config_get HANDSHAKE_TIMEOUT config handshake_timeout 150
+	case "$HANDSHAKE_TIMEOUT" in
+		''|*[!0-9]*) HANDSHAKE_TIMEOUT=150 ;;
+	esac
+	[ "$HANDSHAKE_TIMEOUT" -lt 30 ] && HANDSHAKE_TIMEOUT=30
+
+	config_get_bool FORCE_QUERY config force_query 0
+	config_get SRV_SERVICE config srv_service "wireguard"
+	[ -n "$SRV_SERVICE" ] || SRV_SERVICE="wireguard"
+	config_get DOH_URL config doh_url "https://dns.alidns.com/resolve"
+
+	DNS_SERVERS=""
+	config_list_foreach config dns_server add_dns_server
+
+	PEERS_TMP="/tmp/wg-watchdog.peers.$$"
+	STATE_TMP="${STATE_FILE}.tmp.$$"
+	: > "$PEERS_TMP"
+	config_foreach collect_enabled_peer peer
+
+	NOW="$(date +%s)"
+	mkdir -p "$(dirname "$STATE_FILE")"
+	date '+%Y-%m-%d %H:%M:%S' > "$STATE_TMP"
+
+	WG_IFACES=""
+	eval "$(ubus -S call network.interface dump 2>/dev/null | jsonfilter -e 'WG_IFACES=@.interface[@.up=true && @.proto="wireguard"].interface' 2>/dev/null)"
+
+	config_load network
+	while IFS='|' read -r iface pubkey method; do
+		[ -n "$iface" ] && [ -n "$pubkey" ] || continue
+		sync_single_peer "$iface" "$pubkey" "$method"
+	done < "$PEERS_TMP"
+
+	rm -f "$PEERS_TMP"
+	mv -f "$STATE_TMP" "$STATE_FILE"
+}
+
+CMD="${1:-sync}"
+case "$CMD" in
+	sync)
+		shift 2>/dev/null || true
+		do_sync "$1"
+		;;
+	setup-cron)
+		setup_cron
+		;;
+	remove-cron)
+		remove_cron
+		;;
+	test-parse)
+		shift 2>/dev/null || true
+		case "$1" in
+			ip4p) parse_ip4p_value "$2" ;;
+			srv) parse_srv_value "$2" ;;
+			txt) parse_txt_value "$2" "$3" ;;
+			https) parse_https_value "$2" "$3" ;;
+			*) echo "Usage: $0 test-parse {ip4p|srv|txt|https} <sample> [host]" >&2; exit 1 ;;
+		esac
+		;;
+	*)
+		echo "Usage: $0 {sync [--force]|setup-cron|remove-cron|test-parse ...}" >&2
+		exit 1
+		;;
+esac

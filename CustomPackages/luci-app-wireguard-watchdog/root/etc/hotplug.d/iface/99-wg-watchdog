@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 zhoufla
+
+[ "$ACTION" = "ifup" ] || exit 0
+[ -n "$INTERFACE" ] || exit 0
+
+ENABLED="$(uci -q get wg_watchdog.config.enabled || echo '1')"
+[ "$ENABLED" = "1" ] || exit 0
+
+PROTO="$(uci -q get "network.${INTERFACE}.proto" || true)"
+case "$INTERFACE:$PROTO" in
+	wan:*|wan6:*|*:wireguard)
+		(
+			sleep 2
+			/usr/sbin/wg-watchdog sync --force >/dev/null 2>&1 || true
+		) </dev/null >/dev/null 2>&1 &
+		;;
+esac

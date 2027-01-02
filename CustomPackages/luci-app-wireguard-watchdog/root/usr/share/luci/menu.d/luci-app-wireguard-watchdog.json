@@ -1,0 +1,14 @@
+{
+	"admin/services/wireguard-watchdog": {
+		"title": "WireGuard Watchdog",
+		"order": 66,
+		"action": {
+			"type": "view",
+			"path": "wireguard-watchdog"
+		},
+		"depends": {
+			"acl": [ "luci-app-wireguard-watchdog" ],
+			"fs": { "/etc/config/wg_watchdog": "file" }
+		}
+	}
+}

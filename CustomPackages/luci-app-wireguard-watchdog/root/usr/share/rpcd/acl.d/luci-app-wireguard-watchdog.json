@@ -1,0 +1,18 @@
+{
+	"luci-app-wireguard-watchdog": {
+		"description": "Grant UCI and runtime access for luci-app-wireguard-watchdog",
+		"read": {
+			"uci": [ "wg_watchdog", "network" ],
+			"file": {
+				"/var/run/wg-watchdog.state": [ "read" ],
+				"/etc/crontabs/root": [ "read" ]
+			}
+		},
+		"write": {
+			"uci": [ "wg_watchdog" ],
+			"file": {
+				"/usr/sbin/wg-watchdog": [ "exec" ]
+			}
+		}
+	}
+}
