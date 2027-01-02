@@ -52,6 +52,7 @@ jobs:
           cp -r zwrt-source/package/fxfall/luci-app-lumen package/
           bash -e "$GITHUB_WORKSPACE/Scripts/Packages.sh"
           cp -r "$GITHUB_WORKSPACE/CustomPackages/coremark-firstrun" package/
+          cp -r "$GITHUB_WORKSPACE/CustomPackages/luci-app-wireguard-watchdog" package/
           # 固定已验证的 Nikki 命令行和 LuCI 接口。
           git init -q nikki-source
           git -C nikki-source remote add origin https://github.com/nikkinikki-org/OpenWrt-nikki.git
